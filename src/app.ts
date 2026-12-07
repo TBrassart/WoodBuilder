@@ -19,19 +19,19 @@ let current=projects.find(p=>p.id===get(activeKey))??projects[0],parts:Part[]=[]
 const viewer=new Viewer(el<HTMLCanvasElement>('canvas'));
 const workshop=new WorkshopUI(()=>{touch();renderModel();});
 workshop.migrateMaterials(projects,true);
-const cutUI=new CutUI(()=>touch());
-let reportUrl:string|undefined;
+const cutUI=new CutUI(()=>touch(),()=>invalidateReport());
+let reportUrl:string|undefined,reportGeneration=0;
 function reportOptions():BudgetOptions{return {delivery:el<HTMLInputElement>('reportDelivery').valueAsNumber,consumables:el<HTMLInputElement>('reportConsumables').valueAsNumber,reserve:el<HTMLInputElement>('reportReserve').valueAsNumber};}
-function invalidateReport(){if(reportUrl){URL.revokeObjectURL(reportUrl);reportUrl=undefined;}el('reportDownload').hidden=true;el('reportStatus').textContent='Générez un nouveau dossier à partir du projet et du plan de coupe actuels.';el('reportEstimate').textContent='—';}
+function invalidateReport(){reportGeneration++;if(reportUrl){URL.revokeObjectURL(reportUrl);reportUrl=undefined;}el('reportDownload').hidden=true;el('reportStatus').textContent='Générez un nouveau dossier à partir du projet et du plan de coupe actuels.';el('reportEstimate').textContent='—';}
 el('reportForm').addEventListener('input',invalidateReport);
 el('reportForm').addEventListener('submit',async e=>{e.preventDefault();if(draftInvalid)return;const options=reportOptions();if(!validBudget(options))return;let popup:Window|null=null;try{
  const {plan,label}=cutUI.reportPlan();const project=structuredClone(current),snapshot=structuredClone(parts),result=budget(plan,options);
- invalidateReport();el('reportEstimate').textContent=result.total.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+(result.complete?' estimés':' connus — partiel');el('reportStatus').textContent='Préparation du dossier…';
+ invalidateReport();const generation=reportGeneration;el('reportEstimate').textContent=result.total.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+(result.complete?' estimés':' connus — partiel');el('reportStatus').textContent='Préparation du dossier…';
  popup=window.open('about:blank','_blank');if(popup)popup.opener=null;
  let logo='';try{const res=await fetch('logo-plankeo.webp');if(res.ok){const blob=await res.blob();logo=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(blob);});}}catch{}
  const html=makeReport(project,snapshot,plan,label,options,logo);
  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));if(popup&&!popup.closed)popup.location.href=url;
- if(current.id===project.id&&current.updated===project.updated&&JSON.stringify(reportOptions())===JSON.stringify(options)){reportUrl=url;const link=el<HTMLAnchorElement>('reportDownload');link.href=url;link.download='plankeo-dossier.html';link.hidden=false;el('reportStatus').textContent=label+' · '+(popup?'Dossier ouvert : utilisez le bouton Imprimer / Enregistrer en PDF.':'Fenêtre bloquée : téléchargez le dossier HTML, ouvrez-le puis imprimez en PDF.');}
+ if(reportGeneration===generation&&current.id===project.id&&current.updated===project.updated&&JSON.stringify(reportOptions())===JSON.stringify(options)){reportUrl=url;const link=el<HTMLAnchorElement>('reportDownload');link.href=url;link.download='plankeo-dossier.html';link.hidden=false;el('reportStatus').textContent=label+' · '+(popup?'Dossier ouvert : utilisez le bouton Imprimer / Enregistrer en PDF.':'Fenêtre bloquée : téléchargez le dossier HTML, ouvrez-le puis imprimez en PDF.');}
  else setTimeout(()=>URL.revokeObjectURL(url),120000);
  }catch(err){popup?.close();el('reportStatus').textContent=err instanceof Error?err.message:'Génération impossible.';}
 });

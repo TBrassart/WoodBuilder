@@ -159,3 +159,5 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Dossier HTML A4 autonome, impression/enregistrement PDF via le navigateur (pas de générateur PDF binaire ni de service distant). Logo embarqué si disponible, couverture, vues orthographiques cotées, perspectives et vue éclatée indicatives, nomenclature par pièce, plans et coupes guillotine, perçages validés, contacts à revoir, préparation du montage, achats et budget.
 - Reprend le plan affiché, y compris l'essai commercial, ou recalcule les formats de référence avec les réglages courants. Frais de livraison, consommables et réserve sur le sous-total connu, facultatifs et non persistants. Indication explicite des plans et coûts partiels ; aucun devis certifié. Pas de garantie mécanique, pas d'instructions de montage spécifiques certifiées.
 - Prochain lot : 0.8.0 Supplier Catalog.
+
+- Lien du dossier invalidé après modification du plan (y compris changement de format alternatif), des données du projet ou des frais. Numéros des pièces dans la vue éclatée et dimensions des chutes réutilisables dans les plans.
