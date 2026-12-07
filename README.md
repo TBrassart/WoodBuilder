@@ -1,4 +1,4 @@
-# Plankeo 0.8.0 — Supplier Catalog
+# Plankeo 0.8.1 — Catalog Engine
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -166,3 +166,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Audit des 21 enseignes et fournisseurs français, daté du 7 décembre 2026 ; statuts et sources accessibles dans Bibliothèques > Enseignes & offres. Aucun connecteur authentifié ni flux live activé. ManoMano/Awin est le premier candidat ; Leroy Merlin/Affilae est réservé à l'influence et nécessite un accord spécifique pour Plankeo. API vendeurs non assimilées à des API de lecture publique.
 - Offres réelles saisies manuellement ou importées au format JSON Plankeo, distinctes des références techniques générales : lien HTTPS, identifiant, SKU/EAN, vendeur/localité, date, prix TTC par lot, conditionnement, dimensions commerciales, disponibilité et livraison déclarées. Correspondance technique manuelle et instantané conservé ; références supprimées/modifiées signalées. Aucun tarif inventé. Catalogue local (2 000 offres), import/export et validation de schéma, aucun secret client.
 - Prix ramené à l’unité et fonction de coût par lots entiers, à exploiter dans la V0.9.0. Pas encore d'application des offres au Cut Optimizer, ni de comparaison de panier. Import JSON local uniquement, aucun adaptateur Awin testé. Voir docs/supplier-audit.md.
+
+### 0.8.1 — Catalog Engine
+- Collecteur Python autonome JSON-LD hors ligne ou HTTPS sur fiches autorisées, quatre domaines pilotes, manifeste désactivé par défaut, robots.txt et arrêt en cas d’erreur. Aucun catalogue réel collecté ni source activée.
+- Import de candidats temporaires dans Enseignes & offres, revue manuelle avant création d’une offre, provenance de collecte conservée ; prix inconnus non inventés. Voir [documentation](docs/catalog-engine.md). Qualification des sources et collecte réelle à faire avant automatisation.

@@ -1,0 +1,28 @@
+{
+  "sources": [
+    {
+      "supplierId": "castorama",
+      "url": "https://www.castorama.fr/",
+      "enabled": false,
+      "permission": ""
+    },
+    {
+      "supplierId": "brico-depot",
+      "url": "https://www.bricodepot.fr/",
+      "enabled": false,
+      "permission": ""
+    },
+    {
+      "supplierId": "leroy-merlin",
+      "url": "https://www.leroymerlin.fr/",
+      "enabled": false,
+      "permission": ""
+    },
+    {
+      "supplierId": "manomano",
+      "url": "https://www.manomano.fr/",
+      "enabled": false,
+      "permission": ""
+    }
+  ]
+}
