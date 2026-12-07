@@ -1,4 +1,4 @@
-# WoodBuilder 0.5.1 — Cut Optimizer & Format Comparison
+# WoodBuilder 0.6.0 — Assembly Studio & Hardware Library
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -78,7 +78,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 | 0.4.1 | Workshop UI | Livrée : ergonomie mobile des matériaux et de la quincaillerie |
 | 0.5.0 | Cut Optimizer | Livrée : découpes par matériau, formats, trait de scie, marges, fil, chutes et coût des panneaux entiers |
 | 0.5.1 | Cut Optimizer & Format Comparison | Livrée : placement compact et comparaison des formats commerciaux |
-| 0.6.0 | Assembly Studio & Hardware Library | Catalogue de quincaillerie prédéfini et personnalisé, fiches techniques, recherche, affectations, assemblages et représentation 3D progressive |
+| 0.6.0 | Assembly Studio & Hardware Library | Livrée : catalogue de quincaillerie prédéfini et personnalisé, fiches techniques, recherche, affectations, assemblages et représentation 3D progressive |
 | 0.7.0 | PDF & Cost Estimator | Plans, nomenclatures, instructions et devis indicatifs |
 | 0.8.0 | Supplier Catalog | Catalogue d'offres distinct du catalogue technique, prix manuels/importés, enseignes, références, liens, dates de relevé et conditionnements |
 | 0.9.0 | Price Comparator | Connecteurs autorisés, comparaison de paniers, disponibilité et frais si accessibles, recalcul des découpes pour chaque format, optimisation mono/multi-enseigne |
@@ -135,3 +135,10 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Comparateur par matériau et épaisseur : référence actuelle et jusqu'à 30 formats alternatifs par projet, prix facultatifs par panneau entier, perte totale, perte non réutilisable, chutes, nombre de panneaux et coût. Plans incomplets non classés, prix manquants exclus du classement prix. Les essais ne mélangent pas plusieurs formats dans un même groupe.
 - Visualisation et export d'un format testé sans modifier les références de matériaux ; les autres groupes conservent leur format. Formats alternatifs conservés dans le projet et les sauvegardes JSON. Tarifs manuels uniquement.
 - 65 tests automatisés réussis localement, parcours Chromium isolé 320/390/768/1280 px en thèmes clair/sombre sans débordement horizontal du module ni erreur JS ; stockage simulé et exports interceptés, aucun test sur smartphone physique.
+
+### 0.6.0 — Assembly Studio & Hardware Library
+- 25 références génériques (17 familles représentées), création, duplication, modification, suppression, recherche et filtres. Bibliothèque personnelle locale réutilisable entre projets, export/import JSON séparé ; références et prix des jonctions enregistrés en instantanés. Tarifs manuels par unité, conditionnements informatifs.
+- Détection géométrique des surfaces de contact entre panneaux rectangulaires. Configurations manuelles des jonctions face-chant avec vis, confirmats et tourillons, quantité et retrait, contrôles géométriques de diamètre, espacement et pénétration. Les autres familles restent ajoutables aux achats sans perçage automatique.
+- Points de perçage nominaux exportables en CSV, axes XYZ et origine min. du panneau ; diamètre des avant-trous/fraisage de vis à définir selon fabricant, colle et jeux non modélisés. Aucun dimensionnement mécanique, aucune validation de résistance ni garantie de compatibilité inter-accessoires. Les repères de fixation sont projetés en rayons X dans la vue assemblée, pas des maillages détaillés.
+- Quantités automatiques ajoutées aux listes de courses et au Cut Optimizer sans modifier les lignes manuelles. Les jonctions devenues incompatibles restent visibles et sont exclues des achats calculés ; les coûts sont alors partiels. Éviter la double saisie avec les lignes manuelles.
+- Huit tests unitaires dédiés réussis localement avec interfaces de type isolées ; compilation et tests de l'ensemble du dépôt confiés au pipeline GitHub. Interface non qualifiée sur smartphone physique.
