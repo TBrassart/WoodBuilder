@@ -1,4 +1,4 @@
-# Plankeo 0.9.0 — Price Comparator
+# Plankeo 0.9.1 — Mixed Format Optimizer
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -199,3 +199,6 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### 0.9.0 — Price Comparator
 - Comparaison locale depuis le projet actif : rapprochement strict des références techniques, recalcul guillotine des formats marchands, achat de lots entiers et regroupement des besoins de quincaillerie. Paniers mono-enseigne et multi-enseignes, classement des paniers chiffrés hors livraison, sous-totaux incomplets distincts, frais de livraison renseignés non consolidés et estimation locale des chants. Filtre des tarifs >30 jours, dates futures et stock indisponible ; stock inconnu signalé ou exclu sur demande.
 - Détail des achats, références produit, surplus, rendement, chutes, export CSV achats et découpes ; invalidation lors des modifications du projet/catalogue/réglages. Un format/offre par besoin, pas d'optimisation mixte de formats ni de livraison globale. Limite de 60 formats distincts par calcul. Aucun prix live et aucune modification du projet ou du plan PDF. Supabase reporté à 0.10.1 avant V1. Voir docs/price-comparator.md.
+
+### 0.9.1 — Mixed Format Optimizer
+- Recherche mixte guillotine sur offres compatibles à prix connu (48 stratégies par besoin/panier), lots entiers et coût marginal, choix du meilleur résultat face au format unique ; à coût égal, surface achetée moindre. Filtre activable, baseline et économie affichées, couverture par besoin corrigée, aperçu par panneau, CSV par offre. Limites : 24 offres et 120 pièces par matériau/panier pour la recherche mixte, fallback format unique signalé ; 60 formats distincts pour le comparateur existant. Heuristique sans garantie d'optimalité globale ; aucun mélange d'épaisseurs, aucune consolidation des livraisons. Supabase reporté à 0.10.1 avant V1. Voir docs/mixed-formats.md.

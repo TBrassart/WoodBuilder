@@ -76,3 +76,56 @@ export function optimize(w:Workshop,parts:readonly Part[],s:CutSettings,formats:
 const line=(values:unknown[])=>values.map(v=>{let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}).join(';');
 export function planCSV(plan:Plan){const rows:unknown[][]=[['Matériau','Panneau','Type','ID / ordre','Libellé','X mm','Y mm','Longueur X mm','Largeur Y mm','Rotation','Fil','Prix panneau EUR','Note']];for(const g of plan.groups){g.sheets.forEach((sh,i)=>{const label=i+1;rows.push([g.material.name,label,'Panneau','','',0,0,g.material.length,g.material.width,'','',g.material.price,'Marge '+plan.settings.margin+' mm']);for(const p of sh.placements)rows.push([g.material.name,label,'Pièce',p.piece.id,p.piece.label,p.x,p.y,p.w,p.h,p.rotated?'90°':'0°',p.piece.grain,'','']);sh.cuts.forEach((c,j)=>rows.push([g.material.name,label,'Coupe',j+1,c.axis,c.x,c.y,c.w,c.h,'','','','Trait '+plan.settings.kerf+' mm']));for(const r of sh.free)rows.push([g.material.name,label,'Chute','','',r.x,r.y,r.w,r.h,'','','',Math.min(r.w,r.h)>=plan.settings.minOffcut?'Réutilisable':'Petite chute']);});for(const p of g.unplaced)rows.push([g.material.name,'','Non placée',p.id,p.label,'','',p.length,p.width,'',p.grain,'','Format / marge / trait / fil']);}for(const p of plan.unassigned)rows.push(['','','Non affectée',p.id,p.label,'','',p.cut[0],p.cut[1],'','','','Attribuer un matériau']);return '\ufeff'+rows.map(line).join('\r\n')+'\r\n';}
 export function purchaseCSV(plan:Plan,w:Workshop,parts:readonly Part[]){const s=summarize(w,parts),rows:unknown[][]=[['Catégorie','Article','Quantité','Unité','Coût connu EUR','Note']];for(const g of plan.groups)rows.push(['Panneaux',`${g.material.name} — ${g.material.length} × ${g.material.width} × ${g.material.thickness} mm`,g.sheets.length,'panneau',g.cost?.toFixed(2),g.unplaced.length?`${g.unplaced.length} pièce(s) non placée(s)`:'Plan calculé']);if(plan.unassigned.length)rows.push(['Panneaux','Non affectés',plan.unassigned.length,'pièce','','Incomplet']);if(s.edges)rows.push(['Chants','Longueur nette',s.edges.toFixed(3),'m',s.edgeCost?.toFixed(2),'Hors marge']);if(!s.assemblyValid)rows.push(['Assemblages','Jonctions à revoir','','','','Fixations non valides exclues du calcul']);for(const h of allHardware(w,parts))rows.push(['Quincaillerie',h.name,h.quantity,h.unit,h.price===null?'':(h.price*h.quantity).toFixed(2),'À vérifier']);rows.push(['Total connu','','','EUR',plan.knownTotal.toFixed(2),plan.costComplete?'Prix renseignés ; hors frais et marges complémentaires':'Estimation partielle']);return '\ufeff'+rows.map(line).join('\r\n')+'\r\n';}
+
+
+/** Mixed commercial stock, each format tied to an offer and paid in whole packs.
+ * Reuses exactly the guillotine split and orientation primitives of optimizeGroup. */
+export type MixedStock={id:string;length:number;width:number;pack:number;price:number};
+export type MixedGroup={stock:MixedStock;plan:GroupPlan;packs:number;bought:number;cost:number};
+export type MixedResult={groups:MixedGroup[];cost:number;paidArea:number;usedArea:number;complete:boolean;trials:number};
+type MixedSheet={stock:MixedStock;sheet:Sheet};
+const less=(a:number[],b:number[])=>a.some((v,i)=>v<b[i]&&a.slice(0,i).every((x,j)=>x===b[j]));
+function mixedAttempt(pieces:readonly Piece[],stocks:readonly MixedStock[],s:CutSettings,order:number,metric:number,splitMode:number){
+ const k=Math.round(s.kerf*T),margin=s.margin*T,placed:MixedSheet[]=[],counts=new Map<string,number>();
+ const score=(p:Piece)=>order===0?p.length*p.width:order===1?Math.max(p.length,p.width):order===2?p.length:p.width;
+ const sorted=[...pieces].sort((a,b)=>score(b)-score(a)||b.length*b.width-a.length*a.width||a.id.localeCompare(b.id));
+ for(const p of sorted){
+  type Choice={entry:MixedSheet;index:number;fresh:boolean;placement:Placement;free:Rect[];cuts:SawCut[];score:number[]};
+  let best:Choice|undefined;
+  const consider=(entry:MixedSheet,fresh:boolean)=>{
+   const st=entry.stock,count=counts.get(st.id)??0,increment=fresh?(Math.ceil((count+1)/st.pack)-Math.ceil(count/st.pack))*st.price:0;
+   for(const [index,r] of entry.sheet.free.entries())for(const o of orientations(p,s))for(const vertical of [true,false]){
+    if(splitMode===1&&!vertical||splitMode===2&&vertical)continue;
+    const sp=split(r,o.w,o.h,k,vertical);if(!sp)continue;
+    const waste=area(r)-o.w*o.h,short=Math.min(r.w-o.w,r.h-o.h),largest=Math.max(0,...sp.free.map(area)),paidArea=fresh&&count%st.pack===0?st.length*st.width*st.pack:0;
+    const scores=metric===0?[increment,Number(fresh),waste,short,-largest]:metric===1?[Number(fresh),increment,short,waste,-largest]:metric===2?[increment,paidArea,waste,-largest]:[Number(fresh),increment/Math.max(1,st.length*st.width),waste,short,-largest];
+    if(!best||less(scores,best.score))best={entry,index,fresh,placement:{x:r.x,y:r.y,w:o.w,h:o.h,piece:p,rotated:o.rotated},...sp,score:scores};
+   }
+  };
+  for(const entry of placed)consider(entry,false);
+  for(const stock of stocks){const root={x:margin,y:margin,w:stock.length*T-2*margin,h:stock.width*T-2*margin};if(root.w>0&&root.h>0)consider({stock,sheet:{placements:[],free:[root],cuts:[]}},true);}
+  if(!best)return null;
+  const c:Choice=best;if(c.fresh){placed.push(c.entry);counts.set(c.entry.stock.id,(counts.get(c.entry.stock.id)??0)+1);}
+  c.entry.sheet.free.splice(c.index,1,...c.free);c.entry.sheet.placements.push(c.placement);c.entry.sheet.cuts.push(...c.cuts);
+ }
+ const cost=[...counts].reduce((n,[id,count])=>{const st=stocks.find(x=>x.id===id)!;return n+Math.round(Math.ceil(count/st.pack)*st.price*100);},0);
+ const paidArea=[...counts].reduce((n,[id,count])=>{const st=stocks.find(x=>x.id===id)!;return n+Math.ceil(count/st.pack)*st.pack*st.length*st.width;},0);
+ return {placed,rank:[cost,paidArea,placed.length,placed.reduce((n,x)=>n+x.sheet.cuts.length,0)]};
+}
+export function optimizeMixedGroup(m:Material,pieces:readonly Piece[],stocks:readonly MixedStock[],s:CutSettings):MixedResult|null{
+ if(!validCutSettings(s)||stocks.length>24||pieces.length>120||new Set(stocks.map(x=>x.id)).size!==stocks.length||new Set(pieces.map(p=>p.id)).size!==pieces.length)throw Error('Paramètres ou limites de découpe mixte invalides.');
+ if(stocks.some(x=>!x.id||!Number.isInteger(x.length)||!Number.isInteger(x.width)||x.length<1||x.width<1||x.length>10000||x.width>10000||!Number.isInteger(x.pack)||x.pack<1||x.pack>100000||!Number.isFinite(x.price)||x.price<0||x.price>1e6)||pieces.some(p=>!Number.isInteger(p.length)||!Number.isInteger(p.width)||p.length<1||p.width<1))throw Error('Formats mixtes invalides.');
+ if(!stocks.length||!pieces.length)return null;
+ const ordered=[...stocks].sort((a,b)=>a.id.localeCompare(b.id));let best:NonNullable<ReturnType<typeof mixedAttempt>>|undefined;
+ let trials=0;
+ for(let order=0;order<4;order++)for(let metric=0;metric<4;metric++)for(let splitMode=0;splitMode<3;splitMode++){trials++;const r=mixedAttempt(pieces,ordered,s,order,metric,splitMode);if(r&&(!best||less(r.rank,best.rank)))best=r;}
+ if(!best)return null;
+ const groups:MixedGroup[]=[];
+ for(const stock of ordered){const raw=best.placed.filter(x=>x.stock.id===stock.id);if(!raw.length)continue;
+ const sheets=raw.map(({sheet:sh})=>({placements:sh.placements.map(p=>({...toMM(p),piece:p.piece,rotated:p.rotated})),free:sh.free.map(toMM),cuts:sh.cuts.map(c=>({...toMM(c),axis:c.axis}))}));
+ const sum=(f:(sh:Sheet)=>number)=>sheets.reduce((n,sh)=>n+f(sh),0),usedArea=sum(sh=>sh.placements.reduce((n,r)=>n+area(r),0)),stockArea=sheets.length*stock.length*stock.width,usable=Math.max(0,stock.length-2*s.margin)*Math.max(0,stock.width-2*s.margin),packs=Math.ceil(sheets.length/stock.pack),cost=Math.round(packs*stock.price*100)/100;
+ const plan:GroupPlan={material:{...m,length:stock.length,width:stock.width,price:null},sheets,unplaced:[],usedArea,stockArea,offcutArea:sum(sh=>sh.free.reduce((n,r)=>n+area(r),0)),reusableArea:sum(sh=>sh.free.filter(r=>Math.min(r.w,r.h)>=s.minOffcut).reduce((n,r)=>n+area(r),0)),kerfArea:sum(sh=>sh.cuts.reduce((n,r)=>n+area(r),0)),marginArea:stockArea-sheets.length*usable,cost,lowerBound:usable?Math.ceil(usedArea/usable):0};
+ groups.push({stock,plan,packs,bought:packs*stock.pack,cost});
+ }
+ return {groups,cost:best.rank[0]/100,paidArea:best.rank[1],usedArea:groups.reduce((n,g)=>n+g.plan.usedArea,0),complete:true,trials};
+}
