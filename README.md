@@ -146,3 +146,9 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### 0.6.1 — Fixation Preview
 - Bouton Fixations : aperçu géométrique indicatif en l’absence de jonctions enregistrées, sans mutation du projet, perçages ni achats. Repères enregistrés prioritaires, état vide/invalide explicite et accès direct aux jonctions.
 - Aperçu ponctuel d’une jonction avant enregistrement ; retour à la vue assemblée et repères renforcés. Suggestions non certifiées : vérifier collisions entre fixations, résistance et documentation fabricant.
+
+### 0.6.2 — Plankeo / General Libraries & Collision Checks
+- Identité visuelle Plankeo : logo fourni, favicon et en-tête ; dépôt, URL et clés de stockage historiques conservés.
+- Bibliothèques générales matériaux/quincaillerie dans la navigation sous Mes projets. Migration locale non destructive des matériaux personnalisés existants ; copies projet conservées, éditions du catalogue versionnées par nouvel identifiant. Import/export JSON distincts. Les références génériques seront reliées à des offres marchandes distinctes à partir de la V0.8.0.
+- Détection conservative de collisions entre volumes nominaux de fixations (segments axis-alignés épaissis au rayon) ; repères rouges, blocage des nouvelles configurations conflictuelles et exclusion des jonctions invalides des achats et perçages. Pas de validation mécanique, ni collision avec accessoires non modélisés.
+- Validation groupée des nouvelles propositions compatibles avec essais de retraits et références ; ne modifie pas les jonctions déjà enregistrées, signale les autres à traiter.

@@ -24,35 +24,51 @@ const low=(p:Part,i:number)=>p.center[i]-p.size[i]/2,high=(p:Part,i:number)=>p.c
 function thickAxis(p:Part){for(const i of [0,1,2])for(const j of [0,1,2])if(i!==j){const k=3-i-j;if(Math.abs(p.size[i]-p.cut[0])<EPS&&Math.abs(p.size[j]-p.cut[1])<EPS&&Math.abs(p.size[k]-p.cut[2])<EPS)return k;}return -1;}
 export function detectJoints(parts:readonly Part[]):Joint[]{const out:Joint[]=[];const sorted=[...parts].sort((a,b)=>a.id.localeCompare(b.id));for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){const a=sorted[i],b=sorted[j];for(const axis of [0,1,2]){const sign=Math.abs(high(a,axis)-low(b,axis))<EPS?1:Math.abs(low(a,axis)-high(b,axis))<EPS?-1:0;if(!sign)continue;const min=[0,1,2].map(k=>Math.max(low(a,k),low(b,k))) as Vec,max=[0,1,2].map(k=>Math.min(high(a,k),high(b,k))) as Vec;const other=[0,1,2].filter(k=>k!==axis);if(other.some(k=>max[k]-min[k]<=EPS))continue;min[axis]=max[axis]=sign===1?high(a,axis):low(a,axis);const fa=thickAxis(a)===axis,fb=thickAxis(b)===axis;const kind=fa&&fb?'face-face':fa||fb?'face-edge':'edge-edge';other.sort((x,y)=>(max[y]-min[y])-(max[x]-min[x])||x-y);out.push({id:`${a.id}|${b.id}|${axis}`,a,b,axis,sign,min,max,kind,face:kind==='face-edge'?(fa?a:b):undefined,edge:kind==='face-edge'?(fa?b:a):undefined,direction:kind==='face-edge'?(fa?sign:-sign) as 1|-1:undefined,longAxis:other[0],shortAxis:other[1]});}}return out;}
 export const automaticFamilies:readonly Family[]=['Vis à bois','Tourillons','Confirmats'];
-export type Marker={start:Vec;end:Vec;point:Vec;diameter:number;family:Family};
+export type Marker={start:Vec;end:Vec;point:Vec;diameter:number;family:Family;collision?:boolean};
 export type Hole={partId:string;partLabel:string;point:Vec;local:Vec;axis:number;direction:1|-1;depth:number;diameter:number|null;kind:string};
 export type JointResult={errors:string[];markers:Marker[];holes:Hole[]};
 export function planJoint(j:Joint,c:JointConfig):JointResult{const errors:string[]=[],markers:Marker[]=[],holes:Hole[]=[];const fail=(msg:string)=>{errors.push(msg);return {errors,markers,holes};};if(!validAssembly({joints:[c]})||c.jointId!==j.id)return fail('Configuration invalide.');if(c.labels[0]!==j.a.label||c.labels[1]!==j.b.label)return fail('Identité des panneaux modifiée : reconfigurer la jonction.');if(j.kind!=='face-edge'||!j.face||!j.edge||!j.direction)return fail('La pose automatique est limitée aux jonctions face-chant.');const r=c.ref;if(!automaticFamilies.includes(r.family)||r.diameter<=0||r.length<=0||r.unit!=='pièce')return fail('Choisir une vis, un confirmat ou un tourillon vendu à la pièce, avec diamètre et longueur.');const span=j.max[j.longAxis]-j.min[j.longAxis],narrow=j.max[j.shortAxis]-j.min[j.shortAxis],d=r.diameter,th=j.face.size[j.axis],into=j.edge.size[j.axis],dowel=r.family==='Tourillons';if(narrow<d+2)return fail('Recouvrement trop étroit pour ce diamètre (marge géométrique de 1 mm).');if(c.count>1&&(c.offset<d/2+1||span-2*c.offset<(c.count-1)*(d+2)))return fail('Entraxe ou retrait insuffisant pour ces fixations.');if(c.count===1&&span<d+2)return fail('Longueur de jonction insuffisante.');if(dowel?(r.length/2>=th-EPS||r.length/2>=into-EPS):(r.length<=th||r.length-th>=into-EPS))return fail('Longueur incompatible : profondeur insuffisante ou risque de traverser le panneau.');const axis=j.axis,dir=j.direction;const shift=(p:Vec,t:number)=>{const q=[...p] as Vec;q[axis]+=t*dir;return q;};const addHole=(p:Part,point:Vec,direction:1|-1,depth:number,diameter:number|null,kind:string)=>holes.push({partId:p.id,partLabel:p.label,point,local:point.map((v,k)=>v-low(p,k)) as Vec,axis,direction,depth,diameter,kind});for(let i=0;i<c.count;i++){const point=j.min.map((v,k)=>(v+j.max[k])/2) as Vec;point[j.longAxis]=j.min[j.longAxis]+(c.count===1?span/2:c.offset+i*(span-2*c.offset)/(c.count-1));const start=shift(point,dowel?-r.length/2:-th),end=shift(point,dowel?r.length/2:r.length-th);markers.push({start,end,point,diameter:d,family:r.family});if(dowel){addHole(j.face,point,-dir as 1|-1,r.length/2,d,'Logement tourillon nominal');addHole(j.edge,point,dir,r.length/2,d,'Logement tourillon nominal');}else{addHole(j.face,start,dir,th,null,'Passage / fraisage à définir');addHole(j.edge,point,dir,r.length-th,null,'Avant-trou à définir');}}return {errors,markers,holes};}
-export function assemblyStatus(a:Assembly|undefined,parts:readonly Part[],joints?:Joint[]){if(!a?.joints.length)return [];const map=new Map((joints??detectJoints(parts)).map(j=>[j.id,j]));return (a?.joints??[]).map(c=>{const joint=map.get(c.jointId);return {config:c,joint,result:joint?planJoint(joint,c):{errors:['Jonction disparue : reconfigurer ou retirer.'],markers:[],holes:[]} as JointResult};});}
+export function assemblyStatus(a:Assembly|undefined,parts:readonly Part[],joints?:Joint[]){if(!a?.joints.length)return [];const map=new Map((joints??detectJoints(parts)).map(j=>[j.id,j]));const states=(a?.joints??[]).map(c=>{const joint=map.get(c.jointId);return {config:c,joint,result:joint?planJoint(joint,c):{errors:['Jonction disparue : reconfigurer ou retirer.'],markers:[],holes:[]} as JointResult};});
+ const conflicts=new Set<number>();const items=states.flatMap((s,i)=>s.result.markers.map(m=>({m,i})));items.sort((a,b)=>Math.min(a.m.start[0],a.m.end[0])-a.m.diameter/2-(Math.min(b.m.start[0],b.m.end[0])-b.m.diameter/2));
+ for(let x=0;x<items.length;x++){const a=items[x],max=Math.max(a.m.start[0],a.m.end[0])+a.m.diameter/2;for(let y=x+1;y<items.length;y++){const b=items[y];if(Math.min(b.m.start[0],b.m.end[0])-b.m.diameter/2>max)break;if(a.i!==b.i&&markersCollide(a.m,b.m)){a.m.collision=b.m.collision=true;conflicts.add(a.i);conflicts.add(b.i);}}}for(const i of conflicts)states[i].result.errors.push('Collision potentielle avec une fixation d’une autre jonction. Modifier le retrait, le nombre ou la référence.');return states;}
 export function assemblyHardware(a:Assembly|undefined,parts:readonly Part[]):Hardware[]{if(!a?.joints.length)return [];const out=new Map<string,Hardware>();for(const s of assemblyStatus(a,parts)){if(s.result.errors.length)continue;const r=s.config.ref,key=JSON.stringify([r.id,r.name,r.unit,r.price,r.length,r.diameter,r.width]);const row=out.get(key);if(row)row.quantity+=s.config.count;else out.set(key,{id:'assembly-'+out.size,name:r.name+' (assemblage)',unit:r.unit,quantity:s.config.count,price:r.price});}return [...out.values()];}
 export function assemblyComplete(a:Assembly|undefined,parts:readonly Part[]){return !a?.joints.length||assemblyStatus(a,parts).every(s=>!s.result.errors.length);}
 const csvCell=(v:unknown)=>{let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
 const mm=(v:number)=>Math.round(v*1000)/1000;
 export function drillingCSV(a:Assembly|undefined,parts:readonly Part[]){const rows:unknown[][]=[['Jonction','Pièce ID','Pièce','Type','X local mm','Y local mm','Z local mm','Axe','Sens','Profondeur nominale mm','Diamètre nominal mm','Note']];for(const s of assemblyStatus(a,parts)){if(s.result.errors.length){rows.push([s.config.jointId,'','','Non valide','','','','','','',''+s.result.errors.join(' ')]);continue;}for(const h of s.result.holes)rows.push([s.config.jointId,h.partId,h.partLabel,h.kind,...h.local.map(mm),['X','Y','Z'][h.axis],h.direction,mm(h.depth),h.diameter??'','Origine : coin min. XYZ du panneau, repère meuble ; vérifier fabricant, jeux et perçage.']);}return '\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')+'\r\n';}
 
-/** Non-persistent geometric illustration only. Never adds hardware, drilling or costs. */
+
+/** Axis-aligned nominal fixation segments, conservative capsule envelope (mm). */
+export function markersCollide(a:Marker,b:Marker):boolean{
+ let d2=0;for(let i=0;i<3;i++){const alo=Math.min(a.start[i],a.end[i]),ahi=Math.max(a.start[i],a.end[i]),blo=Math.min(b.start[i],b.end[i]),bhi=Math.max(b.start[i],b.end[i]);const gap=Math.max(0,alo-bhi,blo-ahi);d2+=gap*gap;}
+ return d2<=((a.diameter+b.diameter)/2)**2+1e-8;
+}
+export function planAgainst(j:Joint,c:JointConfig,a:Assembly|undefined,parts:readonly Part[]):JointResult{
+ const p=planJoint(j,c);if(p.errors.length)return p;
+ const others=assemblyStatus({joints:(a?.joints??[]).filter(x=>x.jointId!==j.id)},parts).flatMap(s=>s.result.markers);
+ for(const m of p.markers)if(others.some(n=>markersCollide(m,n))){m.collision=true;}
+ if(p.markers.some(m=>m.collision))p.errors.push('Collision potentielle avec une fixation déjà enregistrée. Décaler les fixations ou changer de référence.');
+ return p;
+}
+export function proposeAll(a:Assembly|undefined,parts:readonly Part[]){
+ const existing=a?.joints??[],joints=detectJoints(parts),ids=new Set(existing.map(c=>c.jointId)),occupied=assemblyStatus(a,parts,joints).flatMap(s=>s.result.markers);
+ const refs=['vis-440','vis-350','vis-450','vis-560','dowel-630','dowel-830'].map(id=>hardwarePresets.find(r=>r.id===id)!);
+ const additions:JointConfig[]=[],unresolved:string[]=[];
+ for(const j of joints){if(ids.has(j.id))continue;if(j.kind!=='face-edge'||existing.length+additions.length>=300){unresolved.push(j.id);continue;}
+  const span=j.max[j.longAxis]-j.min[j.longAxis];let found=false;
+  search:for(const count of [2,1])for(const offset of [...new Set([20,25,30,35,40,50,60,10,15].map(o=>Math.min(o,span/4)))])for(const ref of refs){
+   const c:JointConfig={jointId:j.id,labels:[j.a.label,j.b.label],ref,count,offset};const p=planJoint(j,c);
+   if(p.errors.length||p.markers.some(m=>occupied.some(n=>markersCollide(m,n))))continue;
+   additions.push(c);occupied.push(...p.markers);found=true;break search;
+  }
+  if(!found)unresolved.push(j.id);
+ }
+ return {additions,unresolved};
+}
+/** Proposals are never persisted or counted as purchases before explicit validation. */
 export function fixationPreview(a:Assembly|undefined,parts:readonly Part[]){
  const states=assemblyStatus(a,parts);
  if(states.length)return {markers:states.flatMap(s=>s.result.markers),provisional:false,invalid:states.filter(s=>s.result.errors.length>0).length};
- const refs=['vis-440','vis-350','vis-450','vis-560','dowel-630','dowel-830'].map(id=>hardwarePresets.find(r=>r.id===id)!);
- const markers:Marker[]=[];
- for(const j of detectJoints(parts)){
-  if(j.kind!=='face-edge')continue;
-  const span=j.max[j.longAxis]-j.min[j.longAxis];
-  let found=false;
-  for(const count of [2,1]){
-   for(const ref of refs){
-    const c:JointConfig={jointId:j.id,labels:[j.a.label,j.b.label],ref,count,offset:Math.min(20,span/4)};
-    const result=planJoint(j,c);
-    if(!result.errors.length){markers.push(...result.markers);found=true;break;}
-   }
-   if(found)break;
-  }
- }
- return {markers,provisional:true,invalid:0};
+ const p=proposeAll(a,parts);
+ return {markers:assemblyStatus({joints:p.additions},parts).flatMap(s=>s.result.markers),provisional:true,invalid:0};
 }
