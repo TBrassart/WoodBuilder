@@ -225,3 +225,6 @@ Projet Supabase Plankeo dédié configuré (clé publishable uniquement), schém
 
 ### 0.10.1-alpha.5.1 — Advanced Scraping Engine
 Extraction JSON-LD et fallback meta HTML produit, indices de dimensions/conditionnement/prix barré, contradictions, prix expirés, diagnostics HTTP, temporisation configurable, découverte bornée de pistes par sitemap ou liste HTML autorisée et import privé désactivé. Voir docs/advanced-scraping.md.
+
+### 0.10.1-alpha.5.2 — Catalog Enrichment & Quality
+- Référentiel nominal : seed additif de 690 références génériques (725 avec les 35 historiques), sans prix ni référence fabricant, aucune disponibilité réelle alléguée. Catalogue officiel paginé côté API, filtres matériaux/familles/épaisseurs, pagination des listes utilisateur et admin. Rapprochement amélioré des variantes MDF/OSB, finitions et inserts ; toujours revue manuelle. Voir docs/catalog-enrichment.md.

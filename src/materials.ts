@@ -8,7 +8,7 @@ export type Hardware={id:string;name:string;unit:string;quantity:number;price:nu
 export type Workshop={custom:Material[];parts:Record<string,PartSpec>;hardware:Hardware[];edgePrice:number|null;cutSettings?:CutSettings;cutFormats?:CutFormat[];assembly?:Assembly};
 const stock=(id:string,name:string,kind:string,color:string,thickness:number,grain:boolean):Material=>({id,name,kind,color,length:2500,width:1250,thickness,price:null,grain});
 export const presets:readonly Material[]=[stock('ply-18','Contreplaqué bouleau 18 mm','Contreplaqué','#d5b68b',18,true),stock('ply-15','Contreplaqué peuplier 15 mm','Contreplaqué','#e3c9a0',15,true),stock('ply-6','Contreplaqué 6 mm','Contreplaqué','#d5b68b',6,true),stock('mdf-18','MDF brut 18 mm','MDF','#ad906a',18,false),stock('osb-18','OSB 18 mm','OSB','#bd9b64',18,false),stock('mel-18','Mélaminé blanc 18 mm','Mélaminé','#e4e0d7',18,false),stock('oak-18','Chêne massif 18 mm','Bois massif','#c29b6d',18,true),stock('oak-25','Chêne massif 25 mm','Bois massif','#c29b6d',25,true),stock('pine-25','Pin massif 25 mm','Bois massif','#e2c08d',25,true),stock('mdf-6','MDF 6 mm','MDF','#ad906a',6,false)];
-export const kinds=['Contreplaqué','MDF','OSB','Mélaminé','Bois massif','Autre'] as const;
+export const kinds=['Contreplaqué','MDF','OSB','Mélaminé','Bois massif','Aggloméré','Autre'] as const;
 export const emptyWorkshop=():Workshop=>({custom:[],parts:{},hardware:[],edgePrice:null});
 const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const str=(x:unknown,max=100):x is string=>typeof x==='string'&&x.trim().length>0&&x.length<=max;

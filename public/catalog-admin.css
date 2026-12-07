@@ -2,3 +2,5 @@
 .admin-editor{border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}.admin-editor .admin-grid{margin:0}.admin-editor fieldset{margin:0}.admin-scroll{max-height:240px;overflow:auto;overflow-wrap:anywhere}.admin-editor input[type=color]{height:44px}.admin-page .admin-form input,.admin-page .admin-form select{box-sizing:border-box}.admin-page[aria-busy=true] button:not(#adminLogout){opacity:.75}
 
 .admin-card details{margin-top:10px}.admin-card details form{margin-top:10px}.admin-card details summary{cursor:pointer;font-weight:600}
+
+#adminLibrary .library-pagination{align-items:center;justify-content:flex-start}

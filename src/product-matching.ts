@@ -4,7 +4,11 @@ export type Dimensions={length:number;width:number;thickness:number};
 export function normalize(s:string){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/×/g,'x').replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,' ').trim();}
 const materialFamilies:Record<string,RegExp>={'ply':/\b(?:contre[\s-]?plaque|multiplex|plywood)\b/,'mdf':/\b(?:mdf|medium)\b/,'osb':/\bosb(?:\d|\b)/,'mel':/\b(?:melamine|melaminé)\b/,'solid':/\b(?:massif|lamelle[\s-]colle)\b/,'particle':/\b(?:agglomere|particules)\b/};
 const hardwareFamilies:Record<string,RegExp>={'screw':/\bvis(?:serie)?\b/,'dowel':/\b(?:tourillons?|chevilles? en bois)\b/,'confirmat':/\bconfirmats?\b/,'insert':/\binserts?\b/,'bolt':/\bboulons?\b/,'nut':/\becrous?\b/,'washer':/\brondelles?\b/,'angle':/\bequerres?\b/,'pin':/\btaquets?\b/,'cleat':/\btasseaux?\b/,'hinge':/\bcharnieres?\b/,'slide':/\b(?:glissieres?|coulisses?)\b/,'handle':/\bpoignees?\b/,'foot':/\bpieds?\b/,'magnet':/\b(?:aimants?|loqueteaux?|magnetique)\b/,'cam':/\bexcentriques?\b/,'biscuit':/\blamelles?\b/};
-const species:Record<string,RegExp>={'bouleau':/\bbouleau\b/,'peuplier':/\bpeuplier\b/,'chene':/\bchene\b/,'pin':/\bpin\b/,'hetre':/\bhetre\b/,'sapin':/\bsapin\b/,'epicea':/\bepicea\b/,'okoume':/\bokoume\b/,'noyer':/\bnoyer\b/,'acacia':/\bacacia\b/};
+const species:Record<string,RegExp>={'bouleau':/\bbouleau\b/,'peuplier':/\bpeuplier\b/,'chene':/\bchene\b/,'pin':/\bpin\b/,'hetre':/\bhetre\b/,'sapin':/\bsapin\b/,'epicea':/\bepicea\b/,'okoume':/\bokoume\b/,'noyer':/\bnoyer\b/,'acacia':/\bacacia\b/,'frene':/\bfrene\b/};
+const materialVariants:Record<string,RegExp>={'brut':/\bbrut(?:e)?\b/,'hydrofuge':/\b(?:hydrofuge|milieu humide)\b/,'teinte masse':/\bteint[ée]e? (?:dans |en )?(?:la )?masse\b/};
+const finishes:Record<string,RegExp>={'inox':/\b(?:inox(?:ydable)?|a2|a4)\b/,'zingue':/\bzingue(?:e)?\b/};
+const osbGrade=(s:string)=>s.match(/\bosb\s*[/\-]?\s*([234])\b/)?.[1];
+const insertThread=(s:string)=>s.match(/\bm\s*(\d+(?:\.\d+)?)\b/)?.[1];
 const colors:Record<string,RegExp>={'blanc':/\bblanc(?:he)?\b/,'noir':/\bnoir(?:e)?\b/,'gris':/\bgris(?:e)?\b/,'anthracite':/\banthracite\b/};
 const hits=(s:string,r:Record<string,RegExp>)=>Object.entries(r).filter(([,p])=>p.test(s)).map(([k])=>k);
 const unique=(xs:string[])=>xs.length===1?xs[0]:undefined;
@@ -43,6 +47,9 @@ function materialMatch(title:string,t:Technical):Match|null{
  if(b.length&&a.length&&a[0]===b[0]){score+=20;reasons.push('Essence : '+a[0]);}else if(b.length||a.length||source[0]==='ply'||source[0]==='solid'){missing.push('Essence / composition à vérifier');}else score+=10;
  const ca=hits(title,colors),cb=hits(normalize(t.name),colors);if(ca.length&&cb.length&&!ca.some(c=>cb.includes(c)))return null;
  if(cb.length){if(ca.length&&ca.some(c=>cb.includes(c))){score+=5;reasons.push('Coloris concordant');}else missing.push('Coloris à vérifier');}
+ const variant=hits(title,materialVariants),targetVariant=hits(normalize(t.name),materialVariants);
+ if(['mdf','particle'].includes(source[0])){if(variant.length&&targetVariant.length&&!variant.some(x=>targetVariant.includes(x)))return null;if(variant.length&&targetVariant.length&&variant.some(x=>targetVariant.includes(x))){score+=10;reasons.push('Variante concordante');}else if(targetVariant.length){score-=8;missing.push('Variante du panneau à vérifier');}}
+ if(source[0]==='osb'){const a=osbGrade(title),b=osbGrade(normalize(t.name));if(a&&b&&a!==b)return null;if(a&&b){score+=10;reasons.push('Classe OSB '+a+' indiquée');}else if(b){score-=8;missing.push('Classe OSB à vérifier');}}
  const d=panelDimensions(title);if(d){score+=5;reasons.push('Format lu dans le titre');}else missing.push('Format commercial à relever');
  missing.push('Qualité, finition, usage et unité de vente à confirmer');
  return {technical:t,score:Math.min(100,score),reasons,missing};
@@ -62,8 +69,10 @@ function hardwareMatch(title:string,t:Technical):Match|null{
   else {if(explicitDiameter.length===1){if(!equal(explicitDiameter[0],diam))return null;score+=15;reasons.push('Diamètre concordant');}else missing.push('Diamètre à vérifier');missing.push('Longueur à vérifier');}
  }else if(['slide','handle','foot'].includes(family)&&length>0){
   if(v.length===1){if(!equal(v[0],length))return null;score+=35;reasons.push((family==='handle'?'Entraxe / longueur indiqué : ':'Longueur indiquée : ')+length+' mm');}else missing.push('Longueur / entraxe à vérifier');
- }else if(['hinge','pin','cam','nut','washer','insert'].includes(family)&&diam>0){
-  const wanted=family==='insert'?Number(normalize(t.name).match(/\bm(\d+)/)?.[1]??NaN):diam;
+ }else if(family==='insert'){
+  const wanted=insertThread(normalize(t.name)),given=insertThread(title);if(given&&wanted&&given!==wanted)return null;if(given&&wanted){score+=30;reasons.push('Filetage M'+given+' concordant');}else missing.push('Filetage à vérifier');const explicit=title.match(/\blongueur\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)\b/);if(explicit&&length>0){if(!equal(mm(explicit[1],explicit[2]),length))return null;score+=10;reasons.push('Longueur concordante');}else missing.push('Longueur et diamètre extérieur à vérifier');
+ }else if(['hinge','pin','cam','nut','washer'].includes(family)&&diam>0){
+  const wanted=diam;
   const given=explicitMetric.length===1?explicitMetric[0]:explicitDiameter.length===1?explicitDiameter[0]:undefined;
   if(given!==undefined){if(!Number.isFinite(wanted)||!equal(given,wanted))return null;score+=30;reasons.push('Diamètre / filetage indiqué : '+given+' mm');}else missing.push('Diamètre / filetage à vérifier');
  }else if(family==='angle'&&length>0&&width>0&&pair.length===1){
@@ -75,6 +84,7 @@ function hardwareMatch(title:string,t:Technical):Match|null{
   if(/\binvisible\b/.test(name)&&/\binvisible\b/.test(title)||/\bplate\b/.test(name)&&/\bplate\b/.test(title)){score+=10;reasons.push('Type de charnière concordant');}
  }
  if(family==='screw'&&/\bbois\b/.test(title)){score+=10;reasons.push('Usage bois indiqué');}
+ if(['screw','bolt','nut','washer','insert'].includes(family)){const actual=hits(title,finishes),expected=hits(normalize(t.name+' '+fields.slice(4).join(' ')),finishes);if(actual.length&&expected.length&&!actual.some(f=>expected.includes(f)))return null;if(actual.length&&expected.length&&actual.some(f=>expected.includes(f))){score+=10;reasons.push('Matière / finition indiquée concordante');}else if(expected.length){score-=8;missing.push('Matière / finition à vérifier');}}
  missing.push('Matière, finition, résistance et conditionnement à confirmer');
  return {technical:t,score:Math.min(100,score),reasons,missing};
 }

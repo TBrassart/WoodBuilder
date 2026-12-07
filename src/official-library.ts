@@ -16,7 +16,5 @@ export function decodeLibrary(rows:unknown):OfficialLibrary{
 export function cachedLibrary():OfficialLibrary|null{try{return decodeLibrary(JSON.parse(localStorage.getItem(cacheKey)??'null'));}catch{return null;}}
 export async function fetchOfficialLibrary():Promise<OfficialLibrary>{
  const c=await configuration();if(!c)throw Error('Backend non configuré.');
- const response=await fetch(c.url+'/rest/v1/plankeo_library?select=kind,id,payload&order=kind,id&limit=1000',{headers:{apikey:c.key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
- if(!response.ok)throw Error('Catalogue officiel indisponible.');
- const rows:unknown=await response.json(),library=decodeLibrary(rows);try{localStorage.setItem(cacheKey,JSON.stringify(rows));}catch{}return library;
+ const rows:unknown[]=[];for(let start=0;start<=1000;start+=200){const response=await fetch(c.url+'/rest/v1/plankeo_library?select=kind,id,payload&order=kind,id&limit=200&offset='+start,{headers:{apikey:c.key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Catalogue officiel indisponible.');const page:unknown=await response.json();if(!Array.isArray(page)||page.length>200)throw Error('Page de bibliothèque invalide.');rows.push(...page);if(rows.length>1000)throw Error('Limite de 1 000 références dépassée.');if(page.length<200){const library=decodeLibrary(rows);try{localStorage.setItem(cacheKey,JSON.stringify(rows));}catch{}return library;}}throw Error('Limite de 1 000 références dépassée.');
 }
