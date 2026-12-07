@@ -178,3 +178,5 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### V0.8.2.1 — Web Admin Studio & Backend
 - Interface d'administration GitHub Pages, connexion Supabase par compte autorisé, sources privées, sessions, transfert vers revue locale, publication/retrait des offres, import du catalogue partagé. Schéma SQL RLS à appliquer dans un projet dédié. Aucune clé secrète côté client. Version npm valide : 0.8.2-web.1.
 - Backend non provisionné ; voir [procédure](docs/web-admin.md). Pas de création de compte, de collecte distante active ni de qualification RLS live dans ce commit.
+
+- Workflow manuel de collecte distante fourni, compte collecteur distinct et secrets GitHub non configurés. Les sessions restent privées. Aucun service_role, aucun artefact public, aucune programmation de collecte.
