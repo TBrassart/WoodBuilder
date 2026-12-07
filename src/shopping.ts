@@ -13,6 +13,8 @@ const num=(v:unknown,max=1e9):v is number=>typeof v==='number'&&Number.isFinite(
 const nullable=(v:unknown)=>v===null||num(v);
 const str=(v:unknown,max:number):v is string=>typeof v==='string'&&v.length<=max;
 const round=(v:number)=>Math.round(v*100)/100;
+function ordered(v:unknown):unknown{if(Array.isArray(v))return v.map(ordered);if(v&&typeof v==='object'){const x=v as Record<string,unknown>;return Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])]));}return v;}
+export function sameShoppingSignature(a:string,b:string){try{return JSON.stringify(ordered(JSON.parse(a)))===JSON.stringify(ordered(JSON.parse(b)));}catch{return false;}}
 export function shoppingSignature(p:Project,parts:readonly Part[]){return JSON.stringify([p.id,p.template,p.params,p.workshop??null,parts.map(x=>[x.id,x.cut,x.grain])]);}
 export function lineCost(l:ShopLine){return l.offer.price===null?null:round(l.packs*l.offer.price);}
 export function validFees(f:ShopFees):boolean{return !!f&&['pickup','delivery','mixed'].includes(f.mode)&&num(f.km,100000)&&num(f.rate,100)&&nullable(f.delivery)&&num(f.consumables)&&nullable(f.actual);}
@@ -49,7 +51,7 @@ export function merchantLink(o:Offer,rules:readonly AffiliateRule[]=affiliateRul
  return r?{url:r.destination,affiliate:true}:{url:o.url,affiliate:false};
 }
 export function shoppingPlans(s:Shopping,p:Project,parts:readonly Part[]):GroupPlan[]{
- if(s.signature!==shoppingSignature(p,parts)||s.projectId!==p.id)throw Error('Projet modifié : sélectionnez de nouveau un panier.');
+ if(!sameShoppingSignature(s.signature,shoppingSignature(p,parts))||s.projectId!==p.id)throw Error('Projet modifié : sélectionnez de nouveau un panier.');
  const used=new Set<string>(),w=p.workshop??emptyWorkshop(),out:GroupPlan[]=[];
  for(const l of s.lines){if(l.offer.technical.kind!=='material')continue;const ps=l.pieceIds.map(id=>parts.find(p=>p.id===id));if(ps.some(x=>!x))throw Error('Pièce du panier absente.');
  const material=materialFor(w,ps[0]!);if(!material||ps.some(x=>materialFor(w,x!)?.id!==material.id)||material.id!==l.offer.technical.id||material.thickness!==l.offer.thickness)throw Error('Matériau du panier incompatible.');

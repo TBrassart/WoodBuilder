@@ -228,3 +228,6 @@ Extraction JSON-LD et fallback meta HTML produit, indices de dimensions/conditio
 
 ### 0.10.1-alpha.5.2 — Catalog Enrichment & Quality
 - Référentiel nominal : seed additif de 690 références génériques (725 avec les 35 historiques), sans prix ni référence fabricant, aucune disponibilité réelle alléguée. Catalogue officiel paginé côté API, filtres matériaux/familles/épaisseurs, pagination des listes utilisateur et admin. Rapprochement amélioré des variantes MDF/OSB, finitions et inserts ; toujours revue manuelle. Voir docs/catalog-enrichment.md.
+
+### 0.10.1-alpha.6 — Cloud Projects & Shopping Sync
+- Demandes de collecte privées et états dans l'administration ; traitement GitHub manuel ou cron opt-in. Compte collector/secrets et sources autorisées requis. Espace privé par compte : comparaison, fusion additive explicite des projets/achats/bibliothèques, révision optimiste et export de secours. Pas de synchronisation automatique ni propagation des suppressions. Voir docs/collection-queue.md et docs/workspace-sync.md.

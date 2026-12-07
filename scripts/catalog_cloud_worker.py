@@ -14,8 +14,8 @@ class Client:
         self.key=key
         self.token=None
         self.opener=build_opener(ProxyHandler({}),NoRedirect())
-    def request(self,path,method="GET",body=None,authenticated=True):
-        headers={"apikey":self.key,"Content-Type":"application/json","Prefer":"return=minimal"}
+    def request(self,path,method="GET",body=None,authenticated=True,prefer="return=minimal"):
+        headers={"apikey":self.key,"Content-Type":"application/json","Prefer":prefer}
         if authenticated:
             if not self.token:raise ValueError("Session absente")
             headers["Authorization"]="Bearer "+self.token
@@ -46,6 +46,29 @@ def collect(client,collect_fn=collect_live):
     client.request("/rest/v1/plankeo_runs","POST",{"mode":"live","result":{"schema":"plankeo-candidates-v1","candidates":candidates,"errors":errors}})
     return len(candidates),len(errors)
 
+def process_job(client,queue_only=False,collect_fn=collect):
+    rows=client.request("/rest/v1/plankeo_collection_jobs?select=id,status&status=in.(pending,running)&limit=2")
+    if not isinstance(rows,list) or len(rows)>1:raise ValueError("File incohérente")
+    if not rows:
+        if queue_only:return None
+        return collect_fn(client)
+    j=rows[0]
+    if j["status"]!="pending":raise ValueError("Une collecte est déjà en cours")
+    job_id=j["id"]
+    if not re.fullmatch(r"[a-f0-9-]{36}",job_id):raise ValueError("Identifiant invalide")
+    path="/rest/v1/plankeo_collection_jobs?id=eq."+job_id
+    claim=client.request(path+"&status=eq.pending","PATCH",{"status":"running"},prefer="return=representation")
+    if not isinstance(claim,list) or len(claim)!=1:return None
+    try:
+        good,bad=collect_fn(client)
+    except Exception:
+        try:client.request(path+"&status=eq.running","PATCH",{"status":"failed","candidates":None,"errors":None},prefer="return=representation")
+        except Exception:pass
+        raise
+    result=client.request(path+"&status=eq.running","PATCH",{"status":"partial" if bad else "done","candidates":good,"errors":bad},prefer="return=representation")
+    if not isinstance(result,list) or len(result)!=1:raise ValueError("Résultat de collecte non confirmé")
+    return good,bad
+
 def main():
     client=None
     try:
@@ -54,7 +77,11 @@ def main():
         password=os.environ.get("PLANKEO_COLLECTOR_PASSWORD","")
         if not email or not password:raise ValueError("Compte collecteur non configuré")
         client.login(email,password)
-        good,bad=collect(client)
+        result=process_job(client,os.environ.get('PLANKEO_QUEUE_ONLY')=='true')
+        if result is None:
+            print('Aucune demande en attente.')
+            return 0
+        good,bad=result
         print(f"Session privée enregistrée : {good} candidat(s), {bad} erreur(s).")
         return 2 if bad else 0
     except Exception:

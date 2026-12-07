@@ -2,7 +2,7 @@ import type {Project,Part} from './engine.js';
 import type {Basket,Comparison} from './price-comparator.js';
 import type {Offer} from './suppliers.js';
 import {suppliers} from './suppliers.js';
-import {createShopping,validShopping,validFees,shoppingSignature,totals,lineCost,merchantLink,priceDrops,shoppingCSV,type Shopping,type ShopFees} from './shopping.js';
+import {createShopping,validShopping,validFees,shoppingSignature,sameShoppingSignature,totals,lineCost,merchantLink,priceDrops,shoppingCSV,type Shopping,type ShopFees} from './shopping.js';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const inp=(id:string)=>el<HTMLInputElement>(id);
 const node=(tag:string,t:string,cls?:string)=>{const a=document.createElement(tag);a.textContent=t;if(cls)a.className=cls;return a;};
@@ -26,11 +26,11 @@ export class ShoppingUI{
  private commit(s:Shopping){this.save([...this.data.filter(x=>x.projectId!==s.projectId),s]);this.render();this.status('Panier enregistré sur cet appareil.');}
  private change(s:Shopping){try{this.commit(s);}catch(e){this.status((e as Error).message);this.render();}}
  current(){return this.data.find(s=>s.projectId===this.project?.id);}
- reportSelection(){const s=this.current();return s&&!this.invalid&&this.project&&s.signature===shoppingSignature(this.project,this.parts)?structuredClone(s):undefined;}
+ reportSelection(){const s=this.current();return s&&!this.invalid&&this.project&&sameShoppingSignature(s.signature,shoppingSignature(this.project,this.parts))?structuredClone(s):undefined;}
  update(p:Project,parts:Part[],invalid:boolean){this.project=p;this.parts=parts;this.invalid=invalid;this.render();}
  select(b:Basket,r:Comparison){if(!this.project||this.invalid)return;try{if(!b.complete&&!confirm('Ce panier est incomplet. Le conserver malgré les besoins ou prix manquants ?'))return;if(this.current()&&!confirm('Remplacer le panier et le suivi de ses dépenses ? Exportez l’ancien panier si nécessaire.'))return;this.commit(createShopping(this.project,this.parts,b,r));el('shoppingStudio').scrollIntoView({block:'start',behavior:'smooth'});}catch(e){this.status((e as Error).message);}}
  render(){const s=this.current();el('shopContent').hidden=!s;el('shopEmpty').hidden=!!s;const check=inp('reportShopping');check.disabled=!this.reportSelection();if(check.disabled)check.checked=false;if(!s)return;
- const t=totals(s),stale=s.signature!==shoppingSignature(this.project!,this.parts);
+ const t=totals(s),stale=!sameShoppingSignature(s.signature,shoppingSignature(this.project!,this.parts));
  el('shopContext').textContent=s.basketName+' · '+s.date+' · '+t.checked+'/'+s.lines.length+' lignes achetées'+(stale?' · PROJET MODIFIÉ : panier historique, recalculez avant fabrication.':'')+(s.complete?'':' · PANIER INCOMPLET');
  el('shopEstimate').textContent=money(t.estimate)+(t.complete?' estimés':' connus — partiel');el('shopSpent').textContent=money(t.actual)+' saisis';el('shopBudgetNote').textContent='Marchandises et chants : '+money(t.goods)+' · déplacement : '+money(t.travel)+' · livraison : '+money(t.delivery)+' · '+t.actualMissing+' achat(s) cochés sans montant réel. Les frais réels (chants, transport, consommables) sont à saisir séparément.'+(t.targetDelta===null?'':' · Écart budget cible / estimation : '+money(t.targetDelta));
  for(const [id,v] of [['shopMode',s.fees.mode],['shopKm',s.fees.km],['shopRate',s.fees.rate],['shopDelivery',s.fees.delivery],['shopConsumables',s.fees.consumables],['shopActualFees',s.fees.actual],['shopTarget',s.target]])inp(String(id)).value=String(v??'');

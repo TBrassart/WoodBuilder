@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * 1,4'
+    - cron: '7,22,37,52 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -10,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.PLANKEO_SCHEDULE_ENABLED == 'true')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.schedule == '17 4 * * 1,4' && vars.PLANKEO_SCHEDULE_ENABLED == 'true') || (github.event.schedule == '7,22,37,52 * * * *' && vars.PLANKEO_QUEUE_ENABLED == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -20,6 +21,7 @@ jobs:
           PLANKEO_SUPABASE_URL: ${{ secrets.PLANKEO_SUPABASE_URL }}
           PLANKEO_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PLANKEO_SUPABASE_PUBLISHABLE_KEY }}
           PLANKEO_COLLECTOR_EMAIL: ${{ secrets.PLANKEO_COLLECTOR_EMAIL }}
+          PLANKEO_QUEUE_ONLY: ${{ github.event.schedule == '7,22,37,52 * * * *' }}
           PLANKEO_MIN_DELAY: ${{ vars.PLANKEO_MIN_DELAY }}
           PLANKEO_COLLECTOR_PASSWORD: ${{ secrets.PLANKEO_COLLECTOR_PASSWORD }}
         run: python3 scripts/catalog_cloud_worker.py
