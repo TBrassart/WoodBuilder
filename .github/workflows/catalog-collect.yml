@@ -1,14 +1,16 @@
-name: Plankeo Catalog — collecte manuelle
+name: Plankeo Catalog — collecte autorisée
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1,4'
 permissions:
   contents: read
 concurrency:
-  group: plankeo-catalog-manual
+  group: plankeo-catalog-collection
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.PLANKEO_SCHEDULE_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

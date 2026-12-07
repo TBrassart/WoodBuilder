@@ -1,4 +1,4 @@
-"""Manual remote collection, using a restricted Supabase collector account."""
+"""Manual or explicitly enabled scheduled collection, with a restricted collector account."""
 import json
 import os
 import re

@@ -219,3 +219,6 @@ Projet Supabase Plankeo dédié configuré (clé publishable uniquement), schém
 
 ### 0.10.1-alpha.4 — Cloud Catalog & Price History
 - Catalogue partagé chargé au démarrage et à l'ouverture des offres, actualisation explicite, cache local séparé. Offres partagées en lecture seule, offres personnelles conservées ; les IDs partagés priment dans le comparateur et Shopping Studio. Retraits appliqués à la prochaine actualisation réussie. Historique central par contexte/date, conservé côté serveur lors des relevés administrateur ; lecture publique du contexte publié actuel, jusqu'à 365 relevés, historique local distinct. Conservation du dernier prix connu pour relevés anciens ou incomplets, stock indisponible nouvellement signalé honoré. Publication/retour de publication et corrections avec contrôle de concurrence. Aucun catalogue réel collecté. Voir docs/cloud-catalog.md.
+
+### 0.10.1-alpha.5 — Catalog Collection Engine
+- Import privé CSV normalisé de flux autorisés, modèle CSV, revue des candidats avec liens produits et journal des erreurs, planification GitHub opt-in (variable absente par défaut). Le collecteur conserve ses droits limités et ne publie aucune offre. Voir docs/collection-engine.md.
