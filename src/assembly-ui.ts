@@ -32,6 +32,7 @@ export class AssemblyUI{
   
  }
  private get data(){return this.project!.workshop??(this.project!.workshop=emptyWorkshop());}
+ technicalHardware(){return this.refs.map(r=>({...r}));}
  private get refs(){return [...hardwarePresets,...this.custom];}
  private getRef(){return this.refs.find(r=>r.id===this.chosen);}
  private status(s:string){el('assemblyStatus').textContent=s;el('hardwareLibraryStatus').textContent=s;}
