@@ -18,12 +18,14 @@ const priceOK=(x:unknown):x is number|null=>x===null||(typeof x==='number'&&Numb
 export function validMaterial(x:unknown):x is Material{return record(x)&&idOK(x.id)&&str(x.name)&&str(x.kind)&&typeof x.color==='string'&&/^#[a-f0-9]{6}$/i.test(x.color)&&integer(x.length,100,10000)&&integer(x.width,100,10000)&&integer(x.thickness,3,50)&&priceOK(x.price)&&typeof x.grain==='boolean';}
 export function validWorkshop(x:unknown):x is Workshop{
  if(!record(x)||!Array.isArray(x.custom)||x.custom.length>100||!x.custom.every(validMaterial)||!record(x.parts)||Object.keys(x.parts).length>300||!Array.isArray(x.hardware)||x.hardware.length>100||!priceOK(x.edgePrice)||(x.cutSettings!==undefined&&!validCutSettings(x.cutSettings))||(x.cutFormats!==undefined&&!validCutFormats(x.cutFormats))||(x.assembly!==undefined&&!validAssembly(x.assembly)))return false;
- const ids=new Set(presets.map(m=>m.id));for(const m of x.custom){if(ids.has(m.id))return false;ids.add(m.id);}
+ const ids=new Set(presets.map(m=>m.id)),customIds=new Set<string>();for(const m of x.custom){if(customIds.has(m.id))return false;customIds.add(m.id);ids.add(m.id);}
  for(const [id,p] of Object.entries(x.parts)){if(!idOK(id)||!record(p)||p.materialId!==undefined&&(!idOK(p.materialId)||!ids.has(p.materialId))||p.grain!==undefined&&(typeof p.grain!=='string'||!['length','width','none'].includes(p.grain))||p.edges!==undefined&&(!Array.isArray(p.edges)||p.edges.length!==4||!p.edges.every(e=>typeof e==='boolean')))return false;}
  const hwIds=new Set<string>();for(const h of x.hardware){if(!record(h)||!idOK(h.id)||hwIds.has(h.id)||!str(h.name)||!str(h.unit,30)||!integer(h.quantity,1,100000)||!priceOK(h.price)||(h.referenceId!==undefined&&!idOK(h.referenceId)))return false;hwIds.add(h.id);}
  return true;
 }
-export const materials=(w:Workshop):Material[]=>[...presets,...w.custom];
+let officialMaterials:Material[]=[...presets];
+export function setOfficialMaterials(rows:readonly Material[]){officialMaterials=rows.map(m=>({...m}));}
+export const materials=(w:Workshop):Material[]=>[...w.custom,...presets.map(m=>officialMaterials.find(x=>x.id===m.id)??m).filter(m=>!w.custom.some(x=>x.id===m.id))];
 export function partSpec(w:Workshop,p:Part):PartSpec{return Object.hasOwn(w.parts,p.id)?w.parts[p.id]:{};}
 export function materialFor(w:Workshop,p:Part):Material|undefined{return materials(w).find(m=>m.id===partSpec(w,p).materialId&&m.thickness===p.cut[2]);}
 export function grainFor(w:Workshop,p:Part):Grain{const m=materialFor(w,p);return m&&!m.grain?'none':partSpec(w,p).grain??'length';}
@@ -61,4 +63,4 @@ export function cutAxes(p:Part):[number,number,number]{for(const a of [0,1,2])fo
 export function validMaterialLibrary(v:unknown):v is Material[]{if(!Array.isArray(v)||v.length>500||!v.every(validMaterial))return false;const ids=new Set(presets.map(m=>m.id));for(const m of v){if(ids.has(m.id))return false;ids.add(m.id);}return true;}
 export function mergeMaterialLibrary(library:readonly Material[],incoming:readonly Material[]):Material[]{const out=library.map(m=>({...m}));for(const m of incoming){if(!validMaterial(m)||out.length>=500||presets.some(p=>p.id===m.id))continue;const equivalent=out.some(x=>x.name===m.name&&x.kind===m.kind&&x.color===m.color&&x.length===m.length&&x.width===m.width&&x.thickness===m.thickness&&x.price===m.price&&x.grain===m.grain);if(equivalent)continue;let id=m.id,n=1;while(out.some(x=>x.id===id))id=m.id.slice(0,90)+'-m'+n++;out.push({...m,id});}return out;}
 export function materialChoices(w:Workshop,library:readonly Material[]):Material[]{const saved=materials(w);return [...saved,...library.filter(m=>!saved.some(x=>x.id===m.id))];}
-export function snapshotMaterial(w:Workshop,library:readonly Material[],id:string|undefined):boolean{if(!id||materials(w).some(m=>m.id===id))return true;const m=library.find(m=>m.id===id);if(!m||w.custom.length>=100)return false;w.custom.push({...m});return true;}
+export function snapshotMaterial(w:Workshop,library:readonly Material[],id:string|undefined):boolean{if(!id||w.custom.some(m=>m.id===id))return true;const m=library.find(m=>m.id===id)??materials(w).find(m=>m.id===id);if(!m||w.custom.length>=100)return false;w.custom.push({...m});return true;}

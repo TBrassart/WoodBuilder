@@ -209,3 +209,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 
 ### 0.10.1-alpha.1 — Backend & official libraries
 Projet Supabase Plankeo dédié configuré (clé publishable uniquement), schéma catalogue appliqué, bibliothèque officielle initialisée à partir des 10 matériaux et 25 références de quincaillerie existants. Lecture distante validée côté client, cache local et fallback intégré. Les références historiques restent immuables ; les nouvelles références matériau sont copiées au projet à l'affectation. Les personnalisations et projets restent locaux. Administration web et import explicite des offres réactivés. Compte admin et collecteur non créés ; historique distant et synchronisation privée restent à livrer avant V1. Voir docs/official-library.md.
+
+### 0.10.1-alpha.2 — Authentication & User Management
+- Mon compte : connexion email/mot de passe pour comptes provisionnés, profil privé, rôle utilisateur/admin/collecteur lu côté serveur, déconnexion et expiration. RLS profils propriétaire ; administration distincte. Inscription publique et récupération de mot de passe différées avant ouverture. Aucun compte créé automatiquement.
+- Autorisation de correction des payloads techniques par admin pendant alpha (ID inchangé, pas de suppression). Moteur matériaux actualisé, copies dans les projets prioritaires. Versionnement avant V1. Voir docs/accounts.md.

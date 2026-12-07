@@ -1,5 +1,5 @@
 import type {Part,Project} from './engine.js';
-import {allHardware,emptyWorkshop,materials,partSpec,materialFor,grainFor,edgeLength,assignMaterial,reconcile,summarize,suggestions,validMaterial,presets,validMaterialLibrary,mergeMaterialLibrary,materialChoices,snapshotMaterial,workshopCSV,shoppingCSV,type Workshop,type Material,type Grain,type Hardware} from './materials.js';
+import {setOfficialMaterials,allHardware,emptyWorkshop,materials,partSpec,materialFor,grainFor,edgeLength,assignMaterial,reconcile,summarize,suggestions,validMaterial,presets,validMaterialLibrary,mergeMaterialLibrary,materialChoices,snapshotMaterial,workshopCSV,shoppingCSV,type Workshop,type Material,type Grain,type Hardware} from './materials.js';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const money=(n:number|null)=>n===null?'Non renseigné':n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const num=(n:number)=>n.toLocaleString('fr-FR',{maximumFractionDigits:3});
@@ -32,7 +32,7 @@ export class WorkshopUI{
   el('hardwareForm').onsubmit=e=>{e.preventDefault();if(this.invalid||this.data.hardware.length>=100)return;const name=el<HTMLInputElement>('hwName'),unit=el<HTMLSelectElement>('hwUnit'),qty=el<HTMLInputElement>('hwQty'),price=el<HTMLInputElement>('hwPrice');if(!name.value.trim())return;const h:Hardware={id:crypto.randomUUID(),name:name.value.trim(),unit:unit.value,quantity:qty.valueAsNumber,price:price.value===''?null:price.valueAsNumber};this.data.hardware.push(h);name.value='';price.value='';qty.value='1';this.change('Article ajouté.');};
   el('exportWorkshop').onclick=()=>{if(!this.invalid)download(workshopCSV(this.data,this.parts),'woodbuilder-panneaux.csv');};el('exportShopping').onclick=()=>{if(!this.invalid)download(shoppingCSV(this.data,this.parts),'woodbuilder-courses.csv');};
  }
- setOfficial(rows:Material[]){this.official=rows.filter(m=>!this.library.some(x=>x.id===m.id));if(this.project){this.renderEditor();this.renderLists();}}
+ setOfficial(rows:Material[]){setOfficialMaterials(rows);this.official=rows.filter(m=>!this.library.some(x=>x.id===m.id));if(this.project){this.renderEditor();this.renderLists();}}
  technicalMaterials(){return [...this.official,...this.library].map(m=>({...m}));}
  private saveLibrary(){try{localStorage.setItem('woodbuilder.material.library.v1',JSON.stringify(this.library));el('materialLibraryStatus').textContent='Catalogue enregistré. Les copies déjà utilisées par les projets sont conservées.';}catch{el('materialLibraryStatus').textContent='Stockage indisponible : exportez le catalogue.';}}
  migrateMaterials(projects:readonly Project[],initial=false){try{if(initial&&localStorage.getItem('woodbuilder.material.migrated.v1')==='1')return;}catch{}this.library=mergeMaterialLibrary(this.library,projects.flatMap(p=>p.workshop?.custom??[]));this.saveLibrary();if(initial)try{localStorage.setItem('woodbuilder.material.migrated.v1','1');}catch{}}
