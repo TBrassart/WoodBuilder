@@ -26,7 +26,7 @@ function split(r:Rect,w:number,h:number,k:number,vertical:boolean){
  }
  return {free,cuts};
 }
-function attempt(pieces:Piece[],m:Material,s:CutSettings,order:number,metric:number){
+function attempt(pieces:Piece[],m:Material,s:CutSettings,order:number,metric:number,splitMode:number){
  const k=Math.round(s.kerf*T),margin=s.margin*T,root={x:margin,y:margin,w:m.length*T-2*margin,h:m.width*T-2*margin};
  const score=(p:Piece)=>order===0?p.length*p.width:order===1?Math.max(p.length,p.width):order===2?p.length:p.width;
  const sorted=[...pieces].sort((a,b)=>score(b)-score(a)||b.length*b.width-a.length*a.width||a.id.localeCompare(b.id));
@@ -35,9 +35,10 @@ function attempt(pieces:Piece[],m:Material,s:CutSettings,order:number,metric:num
   type Candidate={sheet:Sheet;index:number;placement:Placement;free:Rect[];cuts:SawCut[];score:number[]};
   let best:Candidate|undefined;
   const consider=(sheet:Sheet)=>{for(const [index,r] of sheet.free.entries())for(const o of orientations(p,s))for(const vertical of [true,false]){
+   if(splitMode===1&&!vertical||splitMode===2&&vertical)continue;
    const sp=split(r,o.w,o.h,k,vertical);if(!sp)continue;
    const waste=area(r)-o.w*o.h,short=Math.min(r.w-o.w,r.h-o.h),largest=Math.max(0,...sp.free.map(area));
-   const values=metric===0?[waste,short,-largest,sp.cuts.length]:[short,waste,-largest,sp.cuts.length];
+   const values=metric===0?[waste,short,-largest,sp.cuts.length]:metric===1?[short,waste,-largest,sp.cuts.length]:metric===2?[r.x,r.y,-largest,waste,sp.cuts.length]:[r.y,r.x,-largest,waste,sp.cuts.length];
    if(!best||values.some((v,i)=>v<best!.score[i]&&values.slice(0,i).every((x,j)=>x===best!.score[j])))best={sheet,index,placement:{x:r.x,y:r.y,w:o.w,h:o.h,piece:p,rotated:o.rotated},...sp,score:values};
   }};
   for(const sheet of sheets)consider(sheet);
@@ -52,20 +53,26 @@ export function optimizeGroup(m:Material,pieces:readonly Piece[],s:CutSettings):
  if(!Number.isInteger(m.length)||!Number.isInteger(m.width)||m.length<=0||m.width<=0||pieces.some(p=>!Number.isInteger(p.length)||!Number.isInteger(p.width)||p.length<=0||p.width<=0))throw Error('Dimensions de découpe invalides.');
  // Each trial is deterministic and physically guillotine-cuttable. No claim of global optimum.
  let best:ReturnType<typeof attempt>|undefined;
- const rank=(a:ReturnType<typeof attempt>)=>[a.unplaced.length,a.sheets.length,-a.sheets.reduce((sum,sh)=>sum+sh.free.filter(r=>Math.min(r.w,r.h)>=s.minOffcut*T).reduce((n,r)=>n+area(r),0),0),a.sheets.reduce((sum,sh)=>sum+sh.cuts.length,0)];
- for(let order=0;order<4;order++)for(let metric=0;metric<2;metric++){const candidate=attempt([...pieces],m,s,order,metric),a=rank(candidate),b=best?rank(best):[];if(!best||a.some((v,i)=>v<b[i]&&a.slice(0,i).every((x,j)=>x===b[j])))best=candidate;}
+ const reusable=(sh:Sheet)=>sh.free.filter(r=>Math.min(r.w,r.h)>=s.minOffcut*T);
+ const rank=(a:ReturnType<typeof attempt>)=>[a.unplaced.length,a.sheets.length,
+  a.sheets.reduce((sum,sh)=>sum+Math.max(0,...sh.placements.map(p=>p.x+p.w-s.margin*T))*Math.max(0,...sh.placements.map(p=>p.y+p.h-s.margin*T)),0),
+  -a.sheets.reduce((sum,sh)=>sum+Math.max(0,...reusable(sh).map(area)),0),
+  -a.sheets.reduce((sum,sh)=>sum+reusable(sh).reduce((n,r)=>n+area(r),0),0),
+  -a.sheets.reduce((sum,sh)=>sum+Math.max(0,...sh.free.map(area)),0),
+  a.sheets.reduce((sum,sh)=>sum+sh.cuts.length,0)];
+ for(let order=0;order<4;order++)for(let metric=0;metric<4;metric++)for(let splitMode=0;splitMode<3;splitMode++){const candidate=attempt([...pieces],m,s,order,metric,splitMode),a=rank(candidate),b=best?rank(best):[];if(!best||a.some((v,i)=>v<b[i]&&a.slice(0,i).every((x,j)=>x===b[j])))best=candidate;}
  const raw=best!;
  const sheets=raw.sheets.map(sh=>({placements:sh.placements.map(p=>({...toMM(p),piece:p.piece,rotated:p.rotated})),free:sh.free.map(toMM),cuts:sh.cuts.map(c=>({...toMM(c),axis:c.axis}))}));
  const sum=(f:(sh:Sheet)=>number)=>sheets.reduce((n,sh)=>n+f(sh),0),usedArea=sum(sh=>sh.placements.reduce((n,r)=>n+area(r),0)),stockArea=sheets.length*m.length*m.width,offcutArea=sum(sh=>sh.free.reduce((n,r)=>n+area(r),0)),reusableArea=sum(sh=>sh.free.filter(r=>Math.min(r.w,r.h)>=s.minOffcut).reduce((n,r)=>n+area(r),0)),kerfArea=sum(sh=>sh.cuts.reduce((n,r)=>n+area(r),0)),usable=Math.max(0,m.length-2*s.margin)*Math.max(0,m.width-2*s.margin);
  return {material:m,sheets,unplaced:raw.unplaced,usedArea,stockArea,offcutArea,reusableArea,kerfArea,marginArea:stockArea-sheets.length*usable,cost:m.price===null?null:m.price*sheets.length,lowerBound:usable?Math.ceil(pieces.reduce((n,p)=>n+p.length*p.width,0)/usable):0};
 }
-export function optimize(w:Workshop,parts:readonly Part[],s:CutSettings):Plan{
+export function optimize(w:Workshop,parts:readonly Part[],s:CutSettings,formats:ReadonlyMap<string,Pick<Material,'length'|'width'|'price'>>=new Map()):Plan{
  if(!validCutSettings(s))throw Error('Paramètres de découpe invalides.');
  const grouped=new Map<string,{material:Material;pieces:Piece[]}>(),unassigned:Part[]=[];
- for(const p of parts){const m=materialFor(w,p);if(!m){unassigned.push(p);continue;}let group=grouped.get(m.id);if(!group){group={material:m,pieces:[]};grouped.set(m.id,group);}group.pieces.push({id:p.id,label:p.label,length:p.cut[0],width:p.cut[1],grain:grainFor(w,p)});}
+ for(const p of parts){const m=materialFor(w,p);if(!m){unassigned.push(p);continue;}let group=grouped.get(m.id);if(!group){group={material:{...m,...formats.get(m.id)},pieces:[]};grouped.set(m.id,group);}group.pieces.push({id:p.id,label:p.label,length:p.cut[0],width:p.cut[1],grain:grainFor(w,p)});}
  const groups=[...grouped.values()].map(g=>optimizeGroup(g.material,g.pieces,s));const sum=(f:(g:GroupPlan)=>number)=>groups.reduce((n,g)=>n+f(g),0),unplaced=sum(g=>g.unplaced.length),knownPanelCost=sum(g=>g.cost??0),summary=summarize(w,parts),complete=unassigned.length===0&&unplaced===0;
  return {settings:{...s},groups,unassigned,sheets:sum(g=>g.sheets.length),placed:parts.length-unassigned.length-unplaced,unplaced,usedArea:sum(g=>g.usedArea),stockArea:sum(g=>g.stockArea),reusableArea:sum(g=>g.reusableArea),knownPanelCost,knownTotal:knownPanelCost+(summary.edgeCost??0)+summary.hardwareCost,complete,costComplete:complete&&groups.every(g=>g.cost!==null)&&summary.edgeCost!==null&&w.hardware.every(h=>h.price!==null)};
 }
 const line=(values:unknown[])=>values.map(v=>{let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}).join(';');
 export function planCSV(plan:Plan){const rows:unknown[][]=[['Matériau','Panneau','Type','ID / ordre','Libellé','X mm','Y mm','Longueur X mm','Largeur Y mm','Rotation','Fil','Prix panneau EUR','Note']];for(const g of plan.groups){g.sheets.forEach((sh,i)=>{const label=i+1;rows.push([g.material.name,label,'Panneau','','',0,0,g.material.length,g.material.width,'','',g.material.price,'Marge '+plan.settings.margin+' mm']);for(const p of sh.placements)rows.push([g.material.name,label,'Pièce',p.piece.id,p.piece.label,p.x,p.y,p.w,p.h,p.rotated?'90°':'0°',p.piece.grain,'','']);sh.cuts.forEach((c,j)=>rows.push([g.material.name,label,'Coupe',j+1,c.axis,c.x,c.y,c.w,c.h,'','','','Trait '+plan.settings.kerf+' mm']));for(const r of sh.free)rows.push([g.material.name,label,'Chute','','',r.x,r.y,r.w,r.h,'','','',Math.min(r.w,r.h)>=plan.settings.minOffcut?'Réutilisable':'Petite chute']);});for(const p of g.unplaced)rows.push([g.material.name,'','Non placée',p.id,p.label,'','',p.length,p.width,'',p.grain,'','Format / marge / trait / fil']);}for(const p of plan.unassigned)rows.push(['','','Non affectée',p.id,p.label,'','',p.cut[0],p.cut[1],'','','','Attribuer un matériau']);return '\ufeff'+rows.map(line).join('\r\n')+'\r\n';}
-export function purchaseCSV(plan:Plan,w:Workshop,parts:readonly Part[]){const s=summarize(w,parts),rows:unknown[][]=[['Catégorie','Article','Quantité','Unité','Coût connu EUR','Note']];for(const g of plan.groups)rows.push(['Panneaux',g.material.name,g.sheets.length,'panneau',g.cost?.toFixed(2),g.unplaced.length?`${g.unplaced.length} pièce(s) non placée(s)`:'Plan calculé']);if(plan.unassigned.length)rows.push(['Panneaux','Non affectés',plan.unassigned.length,'pièce','','Incomplet']);if(s.edges)rows.push(['Chants','Longueur nette',s.edges.toFixed(3),'m',s.edgeCost?.toFixed(2),'Hors marge']);for(const h of w.hardware)rows.push(['Quincaillerie',h.name,h.quantity,h.unit,h.price===null?'':(h.price*h.quantity).toFixed(2),'À vérifier']);rows.push(['Total connu','','','EUR',plan.knownTotal.toFixed(2),plan.costComplete?'Prix renseignés ; hors frais et marges complémentaires':'Estimation partielle']);return '\ufeff'+rows.map(line).join('\r\n')+'\r\n';}
+export function purchaseCSV(plan:Plan,w:Workshop,parts:readonly Part[]){const s=summarize(w,parts),rows:unknown[][]=[['Catégorie','Article','Quantité','Unité','Coût connu EUR','Note']];for(const g of plan.groups)rows.push(['Panneaux',`${g.material.name} — ${g.material.length} × ${g.material.width} × ${g.material.thickness} mm`,g.sheets.length,'panneau',g.cost?.toFixed(2),g.unplaced.length?`${g.unplaced.length} pièce(s) non placée(s)`:'Plan calculé']);if(plan.unassigned.length)rows.push(['Panneaux','Non affectés',plan.unassigned.length,'pièce','','Incomplet']);if(s.edges)rows.push(['Chants','Longueur nette',s.edges.toFixed(3),'m',s.edgeCost?.toFixed(2),'Hors marge']);for(const h of w.hardware)rows.push(['Quincaillerie',h.name,h.quantity,h.unit,h.price===null?'':(h.price*h.quantity).toFixed(2),'À vérifier']);rows.push(['Total connu','','','EUR',plan.knownTotal.toFixed(2),plan.costComplete?'Prix renseignés ; hors frais et marges complémentaires':'Estimation partielle']);return '\ufeff'+rows.map(line).join('\r\n')+'\r\n';}
