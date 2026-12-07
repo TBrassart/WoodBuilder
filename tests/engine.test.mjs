@@ -1,0 +1,15 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {templates,makeParts,validate,cutList,surface,csv,warnings,newProject,decodeProjects} from '../dist/js/engine.js';
+const params=(template,patch={})=>({...templates[template].defaults,...patch});
+test('bibliothèque : 7 pièces, dimensions hors tout et largeur intérieure',()=>{const p=makeParts('shelf',params('shelf'));assert.equal(p.length,7);assert.deepEqual(p[0].cut,[1200,350,18]);assert.deepEqual(p[2].cut,[764,350,18]);assert.equal(p.at(-1).center[1]+9,1200);});
+test('tablettes : intervalles identiques',()=>{const p=makeParts('shelf',params('shelf',{height:1500,shelves:4})).slice(2);for(let i=2;i<p.length;i++)assert.ok(Math.abs((p[i].center[1]-p[i-1].center[1])-(p[1].center[1]-p[0].center[1]))<1e-8);});
+test('fond rapporté indépendant',()=>{const p=makeParts('shelf',params('shelf',{back:true}));assert.deepEqual(p.at(-1).cut,[1200,800,6]);assert.equal(p.at(-1).center[2]-3,-181);});
+test('sans tablettes : 4 pièces',()=>assert.equal(makeParts('shelf',params('shelf',{shelves:0})).length,4));
+test('regroupement : quantités 2/2/3',()=>assert.deepEqual(cutList(makeParts('shelf',params('shelf'))).map(x=>x.quantity),[2,2,3]));
+test('surface exacte',()=>assert.ok(Math.abs(surface(makeParts('shelf',params('shelf')))-(2*1200*350+5*764*350)/1e6)<1e-10));
+test('bureau : plateau, joues, traverse',()=>{const p=makeParts('desk',params('desk'));assert.equal(p.length,4);assert.deepEqual(p[0].cut,[1200,600,25]);assert.deepEqual(p[1].cut,[725,600,25]);assert.deepEqual(p[3].cut,[1150,120,25]);});
+test('banc : traverse centrale et assise',()=>{const p=makeParts('bench',params('bench'));assert.equal(p[3].center[2],0);assert.equal(p[0].center[1]+12.5,450);});
+test('dimensions incohérentes, vide ou décimales rejetés',()=>{for(const width of [0,NaN,Infinity,800.5,3001])assert.ok(validate('shelf',params('shelf',{width})).length);assert.throws(()=>makeParts('shelf',params('shelf',{height:200,shelves:12})));});
+test('CSV compatible séparateur point-virgule et BOM',()=>{const s=csv(makeParts('desk',params('desk')));assert.ok(s.startsWith('\ufeff'));assert.ok(s.includes('Plateau;1;1200;600;25'));});
+test('alertes de sécurité et fond',()=>{assert.equal(warnings('shelf',params('shelf',{back:true})).length,3);assert.ok(warnings('bench',params('bench')).some(x=>x.includes('charge')));});
+test('persistance : validation, dédoublonnage et corruption',()=>{const a=newProject('desk','id',123);assert.deepEqual(decodeProjects(JSON.stringify([a,a,{...a,id:'bad',params:{...a.params,width:0}}])),[a]);assert.deepEqual(decodeProjects('{invalid'),[]);});
+test('dimensions et surfaces cohérentes sur une grille de configurations',()=>{for(const template of Object.keys(templates))for(const width of [400,800,1600])for(const thickness of [12,18,25]){const p=params(template,{width,thickness});const parts=makeParts(template,p);for(const x of parts){assert.ok(x.cut.every(v=>v>0));assert.equal(x.cut.reduce((a,b)=>a*b,1),x.size.reduce((a,b)=>a*b,1));}}});
