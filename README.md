@@ -1,4 +1,4 @@
-# Plankeo 0.8.2.1 — Web Admin Studio
+# Plankeo 0.8.3 — Automatic Product Matching
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -81,8 +81,15 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 | 0.6.0 | Assembly Studio & Hardware Library | Livrée : catalogue de quincaillerie prédéfini et personnalisé, fiches techniques, recherche, affectations, assemblages et représentation 3D progressive |
 | 0.7.0 | PDF & Cost Estimator | Plans, nomenclatures, instructions et devis indicatifs |
 | 0.8.0 | Supplier Catalog | Catalogue d'offres distinct du catalogue technique, prix manuels/importés, enseignes, références, liens, dates de relevé et conditionnements |
+| 0.8.1 | Catalog Engine | Collecteur local, sources autorisées et revue des données |
+| 0.8.2 | Catalog Admin Studio | Administration locale, sessions et erreurs |
+| 0.8.2.1 | Web Admin Studio | Interface et schéma préparés ; backend reporté en 0.10.1 |
+| 0.8.3 | Automatic Product Matching | Suggestions locales explicables et validation manuelle |
+| 0.8.4 | Price History | Historique des prix local et relevés successifs |
 | 0.9.0 | Price Comparator | Connecteurs autorisés, comparaison de paniers, disponibilité et frais si accessibles, recalcul des découpes pour chaque format, optimisation mono/multi-enseigne |
+| 0.9.1 | Mixed Format Optimizer | Optimisation des formats commerciaux combinés |
 | 0.10.0 | Smart Shopping & Affiliation | Liens marchands, affiliation si acceptée, transparence des commissions, historique tarifaire et alertes optionnelles selon accès aux données |
+| 0.10.1 | Backend, Supabase & Synchronisation | Reprise obligatoire avant V1 : projet dédié, Auth, RLS vérifiées, catalogue partagé, collecte distante autorisée, synchronisation ; qualification avant Android |
 | 0.11.0 | Android | Packaging, persistance, ergonomie et qualification sur appareils, y compris les modules marchands |
 | 0.12.0 | Monétisation & internationalisation | Achat Pro, traductions, conformité (dont données et liens affiliés) et préparation Google Play |
 | 1.0.0-beta | Qualification finale | Tests fermés Android, non-régression, validation des parcours de conception, fabrication et comparaison |
@@ -180,3 +187,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Backend non provisionné ; voir [procédure](docs/web-admin.md). Pas de création de compte, de collecte distante active ni de qualification RLS live dans ce commit.
 
 - Workflow manuel de collecte distante fourni, compte collecteur distinct et secrets GitHub non configurés. Les sessions restent privées. Aucun service_role, aucun artefact public, aucune programmation de collecte.
+
+### 0.8.3 — Automatic Product Matching
+- Moteur heuristique local sans IA distante : normalisation des accents, décimales et unités, familles, essences, épaisseur, dimensions de certaines fixations, indice explicable et filtres de la file. Les incompatibilités explicites reconnues sont exclues. Une suggestion reste une piste, jamais une équivalence certifiée ou une association enregistrée automatiquement. Formats du titre proposés après sélection et à confirmer ; aucun conditionnement déduit.
+- Supabase reporté au lot 0.10.1, obligatoire avant V1.0 ; menu Administration et import partagé masqués temporairement. Code, schéma SQL et workflow manuel conservés sans activation. Aucun appel réseau nécessaire pour le matching. Aucun catalogue réel collecté. Voir docs/product-matching.md.
