@@ -1,4 +1,4 @@
-# WoodBuilder 0.4.0 — Materials & Hardware
+# WoodBuilder 0.4.1 — Materials & Hardware
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -24,6 +24,10 @@ npm start
 ```
 
 `npm test` compile TypeScript et exécute les tests du moteur. `npm run build` compile le projet seul. `npm run dev` compile puis démarre le serveur (sans hot reload). Le dossier ne contient ni clé ni compte externe. Le dépôt de référence est https://github.com/TBrassart/WoodBuilder.
+
+## V0.4.1 — ergonomie fabrication
+
+- Quatre onglets (panneaux, matériaux, quincaillerie et courses) ; champs stylisés et tableaux adaptatifs sans défilement horizontal du module. Les listes natives restent pilotées par le système.
 
 ## Fonctionnalités
 
@@ -75,7 +79,7 @@ V0.3 : amélioration du visualiseur, manipulation des assemblages et ergonomie d
 - Isolation, ouverture illustrative des portes/tiroirs, veinage procédural, déplacement de tablette au relâchement.
 - Les poses d'ouverture ne sont pas des dimensions de fabrication et les quincailleries ne sont pas calculées.
 
-### 0.4.0 — Materials & Hardware
+### 0.4.1 — Materials & Hardware
 - Bibliothèque de dix références indicatives, références personnalisées par projet (format, épaisseur, couleur, prix, fil). Les prix sont non renseignés par défaut.
 - Affectation à un panneau, à la sélection 3D ou à tous les panneaux compatibles ; les couleurs se reflètent dans les deux moteurs de rendu, le fil orienté dans WebGL. Épaisseur incompatible ignorée ou affectation retirée après modification de la géométrie.
 - Quatre chants paramétrables, longueur nette et coût optionnel. Pas de modification des dimensions de coupe pour compenser les chants.
