@@ -1,3 +1,4 @@
+import {privateStore} from './local-scope.js';
 import type {Project,Part} from './engine.js';
 import type {Basket,Comparison} from './price-comparator.js';
 import type {Offer} from './suppliers.js';
@@ -13,7 +14,7 @@ function download(text:string,name:string,type:string){const url=URL.createObjec
 export class ShoppingUI{
  private data:Shopping[]=[];private project?:Project;private parts:Part[]=[];private invalid=false;private loadFailed=false;
  constructor(private offers:()=>Offer[],private changed:()=>void){
- try{const x:unknown=JSON.parse(localStorage.getItem(key)??'[]');if(!Array.isArray(x)||x.length>100||!x.every(validShopping)||new Set(x.map(s=>s.projectId)).size!==x.length)throw Error('Sauvegarde invalide.');this.data=x;}catch{this.loadFailed=true;this.status('Stockage achats illisible : aucune donnée écrasée.');}
+ try{const x:unknown=JSON.parse(privateStore.getItem(key)??'[]');if(!Array.isArray(x)||x.length>100||!x.every(validShopping)||new Set(x.map(s=>s.projectId)).size!==x.length)throw Error('Sauvegarde invalide.');this.data=x;}catch{this.loadFailed=true;this.status('Stockage achats illisible : aucune donnée écrasée.');}
  el('shopFees').onsubmit=e=>{e.preventDefault();const s=this.current();if(!s)return;const fees:ShopFees={mode:inp('shopMode').value as ShopFees['mode'],km:inp('shopKm').valueAsNumber,rate:inp('shopRate').valueAsNumber,delivery:optional(inp('shopDelivery')),consumables:inp('shopConsumables').valueAsNumber,actual:optional(inp('shopActualFees'))},target=optional(inp('shopTarget'));if(!validFees(fees)||target!==null&&(!Number.isFinite(target)||target<0||target>1e9)){this.status('Montants invalides.');return;}this.change({...s,fees,target});};
  el('shopExport').onclick=()=>{const s=this.current();if(s)download(JSON.stringify(s,null,2),'plankeo-achats.json','application/json');};
  el('shopCSV').onclick=()=>{const s=this.current();if(s)download(shoppingCSV(s),'plankeo-achats.csv','text/csv;charset=utf-8');};
@@ -22,7 +23,7 @@ export class ShoppingUI{
  el('shopRemove').onclick=()=>{if(this.current()&&confirm('Supprimer le panier et ses dépenses enregistrées ? Exportez-le si nécessaire.'))try{this.save(this.data.filter(x=>x.projectId!==this.project?.id));this.render();}catch(e){this.status((e as Error).message);}};
  }
  private status(t:string){el('shopStatus').textContent=t;}
- private save(rows:Shopping[]){if(this.loadFailed)throw Error('Stockage achats illisible : exportez ou réparez avant modification.');if(rows.length>100||JSON.stringify(rows).length>3e6||!rows.every(validShopping))throw Error('Limite de stockage des achats atteinte ou panier invalide.');localStorage.setItem(key,JSON.stringify(rows));this.data=rows;this.changed();}
+ private save(rows:Shopping[]){if(this.loadFailed)throw Error('Stockage achats illisible : exportez ou réparez avant modification.');if(rows.length>100||JSON.stringify(rows).length>3e6||!rows.every(validShopping))throw Error('Limite de stockage des achats atteinte ou panier invalide.');privateStore.setItem(key,JSON.stringify(rows));this.data=rows;this.changed();}
  private commit(s:Shopping){this.save([...this.data.filter(x=>x.projectId!==s.projectId),s]);this.render();this.status('Panier enregistré sur cet appareil.');}
  private change(s:Shopping){try{this.commit(s);}catch(e){this.status((e as Error).message);this.render();}}
  current(){return this.data.find(s=>s.projectId===this.project?.id);}

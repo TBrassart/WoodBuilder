@@ -1,3 +1,4 @@
+import {privateStore} from './local-scope.js';
 import {matchesQuery,pageOf} from './library-filter.js';
 import type {Part,Project} from './engine.js';
 import {setOfficialMaterials,allHardware,emptyWorkshop,materials,partSpec,materialFor,grainFor,edgeLength,assignMaterial,reconcile,summarize,suggestions,validMaterial,presets,validMaterialLibrary,mergeMaterialLibrary,materialChoices,snapshotMaterial,workshopCSV,shoppingCSV,type Workshop,type Material,type Grain,type Hardware} from './materials.js';
@@ -13,7 +14,7 @@ function download(csv:string,name:string){const url=URL.createObjectURL(new Blob
 export class WorkshopUI{
  private official:Material[]=[...presets];private library:Material[]=[];private project!:Project;private parts:Part[]=[];private selected:string[]=[];private invalid=false;private editing:string|null=null;private chosen='';private materialPage=0;
  constructor(private onChange:()=>void){
-  try{const x:unknown=JSON.parse(localStorage.getItem('woodbuilder.material.library.v1')??'[]');if(validMaterialLibrary(x))this.library=x;}catch{el('materialLibraryStatus').textContent='Stockage du catalogue indisponible.';}
+  try{const x:unknown=JSON.parse(privateStore.getItem('woodbuilder.material.library.v1')??'[]');if(validMaterialLibrary(x))this.library=x;}catch{el('materialLibraryStatus').textContent='Stockage du catalogue indisponible.';}
   for(const id of ['materialSearch','materialKindFilter','materialThicknessFilter'])el(id).addEventListener('input',()=>{this.materialPage=0;this.renderMaterials();});
   el('materialPrev').onclick=()=>{this.materialPage--;this.renderMaterials();};el('materialNext').onclick=()=>{this.materialPage++;this.renderMaterials();};
   el('materialLibraryExport').onclick=()=>download(JSON.stringify(this.library,null,2),'plankeo-materiaux.json');
@@ -37,8 +38,8 @@ export class WorkshopUI{
  }
  setOfficial(rows:Material[]){setOfficialMaterials(rows);this.official=rows.filter(m=>!this.library.some(x=>x.id===m.id));if(this.project){this.renderEditor();this.renderLists();}}
  technicalMaterials(){return [...this.official,...this.library].map(m=>({...m}));}
- private saveLibrary(){try{localStorage.setItem('woodbuilder.material.library.v1',JSON.stringify(this.library));el('materialLibraryStatus').textContent='Catalogue enregistré. Les copies déjà utilisées par les projets sont conservées.';}catch{el('materialLibraryStatus').textContent='Stockage indisponible : exportez le catalogue.';}}
- migrateMaterials(projects:readonly Project[],initial=false){try{if(initial&&localStorage.getItem('woodbuilder.material.migrated.v1')==='1')return;}catch{}this.library=mergeMaterialLibrary(this.library,projects.flatMap(p=>p.workshop?.custom??[]));this.saveLibrary();if(initial)try{localStorage.setItem('woodbuilder.material.migrated.v1','1');}catch{}}
+ private saveLibrary(){try{privateStore.setItem('woodbuilder.material.library.v1',JSON.stringify(this.library));el('materialLibraryStatus').textContent='Catalogue enregistré. Les copies déjà utilisées par les projets sont conservées.';}catch{el('materialLibraryStatus').textContent='Stockage indisponible : exportez le catalogue.';}}
+ migrateMaterials(projects:readonly Project[],initial=false){try{if(initial&&privateStore.getItem('woodbuilder.material.migrated.v1')==='1')return;}catch{}this.library=mergeMaterialLibrary(this.library,projects.flatMap(p=>p.workshop?.custom??[]));this.saveLibrary();if(initial)try{privateStore.setItem('woodbuilder.material.migrated.v1','1');}catch{}}
  private get data():Workshop{return this.project.workshop??(this.project.workshop=emptyWorkshop());}
  private change(message:string){el('workshopStatus').textContent=message;this.onChange();}
  update(project:Project,parts:Part[],selected:string[],invalid:boolean){const selectionChanged=this.project!==project||selected.join('|')!==this.selected.join('|');if(this.project!==project){this.chosen='';el('workshopStatus').textContent='';}this.project=project;this.parts=parts;this.selected=selected;this.invalid=invalid;const ids=new Set(parts.map(p=>p.id));if(selectionChanged&&selected.length===1&&ids.has(selected[0]))this.chosen=selected[0];else if(!ids.has(this.chosen))this.chosen=parts[0]?.id??'';const select=el<HTMLSelectElement>('materialPart');select.replaceChildren(...parts.map(p=>option(p.id,partTitle(p,parts))));select.value=this.chosen;this.renderEditor();this.renderLists();this.setInvalid(invalid);}

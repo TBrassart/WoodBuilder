@@ -1,3 +1,4 @@
+import {privateStore} from './local-scope.js';
 import {templates,finishes,validate,makeParts,cutList,surface,csv,warnings,newProject,decodeProjects,hasShelves,hasBack,columnsOf,backOf,parsePositions,formatPositions,bounds} from './engine.js';
 import type {Template,Finish,Project,Params,Part} from './engine.js';
 import {Viewer} from './viewer.js';
@@ -17,8 +18,8 @@ import {fixationPreview,type Marker} from './assembly.js';
 import {materialFor,grainFor,reconcile} from './materials.js';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const storageKey='woodbuilder.projects.v1',activeKey='woodbuilder.active.v1';
-let storageOK=true;function get(key:string){try{return localStorage.getItem(key);}catch{storageOK=false;return null;}}
-function set(key:string,value:string){try{localStorage.setItem(key,value);return true;}catch{storageOK=false;return false;}}
+let storageOK=true;function get(key:string){try{return privateStore.getItem(key);}catch{storageOK=false;return null;}}
+function set(key:string,value:string){try{privateStore.setItem(key,value);return true;}catch{storageOK=false;return false;}}
 let projects=decodeProjects(get(storageKey));if(!projects.length)projects=[newProject('shelf')];
 let showFixations=false,draftFixations=false;
 let showDimensions=false,isolated=false,opened=false,grain=true,dragShelf=false;

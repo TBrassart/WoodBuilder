@@ -231,3 +231,6 @@ Extraction JSON-LD et fallback meta HTML produit, indices de dimensions/conditio
 
 ### 0.10.1-alpha.6 — Cloud Projects & Shopping Sync
 - Demandes de collecte privées et états dans l'administration ; traitement GitHub manuel ou cron opt-in. Compte collector/secrets et sources autorisées requis. Espace privé par compte : comparaison, fusion additive explicite des projets/achats/bibliothèques, révision optimiste et export de secours. Pas de synchronisation automatique ni propagation des suppressions. Voir docs/collection-queue.md et docs/workspace-sync.md.
+
+### 0.10.1-beta.1 — Security & Integration
+- Consolidation RLS et index, validation des espaces privés, séparation logique des données locales par compte avec migration invitée explicite, résolution individuelle des conflits, durcissement des sessions et CSP. Collecte et inscriptions publiques non activées ; qualification GUI et réglages Auth à vérifier. Voir docs/beta-security.md.

@@ -1,3 +1,4 @@
+import {privateStore} from './local-scope.js';
 import type {Part,Project} from './engine.js';
 import {emptyWorkshop} from './materials.js';
 import {families,hardwarePresets,validLibrary,validReference,automaticFamilies,detectJoints,planJoint,planAgainst,proposeAll,assemblyStatus,assemblyHardware,drillingCSV,type Reference,type Family,type Joint,type JointConfig,type Marker} from './assembly.js';
@@ -14,7 +15,7 @@ const key='woodbuilder.hardware.library.v1';
 export class AssemblyUI{
  private project?:Project;private parts:Part[]=[];private joints:Joint[]=[];private invalid=false;private custom:Reference[]=[];private editing:string|null=null;private chosen='';private activeJoint='';
  constructor(private onChange:()=>void,private onSelect:(ids:string[])=>void,private onPreview:(markers:Marker[],ids:string[])=>void,private onPreviewClear:()=>void){
-  try{const v=JSON.parse(localStorage.getItem(key)??'[]');if(validLibrary(v))this.custom=v;else el('assemblyStatus').textContent='Bibliothèque locale invalide : références génériques uniquement.';}catch{el('assemblyStatus').textContent='Bibliothèque locale non accessible.';}
+  try{const v=JSON.parse(privateStore.getItem(key)??'[]');if(validLibrary(v))this.custom=v;else el('assemblyStatus').textContent='Bibliothèque locale invalide : références génériques uniquement.';}catch{el('assemblyStatus').textContent='Bibliothèque locale non accessible.';}
   for(const id of ['hardwareFamily','hardwareEditFamily']){const select=el<HTMLSelectElement>(id);if(id==='hardwareFamily')select.append(opt('','Toutes les familles'));select.append(...families.map(f=>opt(f,f)));}
   el('hardwareSearch').oninput=()=>this.renderLibrary();el('hardwareFamily').onchange=()=>this.renderLibrary();el('hardwareRef').onchange=()=>{this.chosen=val('hardwareRef');this.renderReference();};
   el('hardwareCreate').onclick=()=>this.edit();el('hardwareEdit').onclick=()=>{const r=this.getRef();if(r)this.edit(r,false);};el('hardwareDuplicate').onclick=()=>{const r=this.getRef();if(r)this.edit(r,true);};el('hardwareDelete').onclick=()=>{if(!this.custom.some(r=>r.id===this.chosen)||!confirm('Supprimer cette référence de la bibliothèque ? Les projets conservent leurs copies.'))return;this.custom=this.custom.filter(r=>r.id!==this.chosen);this.saveLibrary();this.renderLibrary();this.renderJoint();};
@@ -38,7 +39,7 @@ export class AssemblyUI{
  private get refs(){return [...this.official,...this.custom];}
  private getRef(){return this.refs.find(r=>r.id===this.chosen);}
  private status(s:string){el('assemblyStatus').textContent=s;el('hardwareLibraryStatus').textContent=s;}
- private saveLibrary(){try{localStorage.setItem(key,JSON.stringify(this.custom));this.status('Bibliothèque personnelle enregistrée sur cet appareil.');}catch{this.status('Stockage indisponible : exportez la bibliothèque pour la conserver.');}}
+ private saveLibrary(){try{privateStore.setItem(key,JSON.stringify(this.custom));this.status('Bibliothèque personnelle enregistrée sur cet appareil.');}catch{this.status('Stockage indisponible : exportez la bibliothèque pour la conserver.');}}
  private changed(s:string){this.status(s);this.onChange();}
  update(project:Project,parts:Part[],invalid:boolean){const changed=this.project!==project;this.project=project;this.parts=parts;this.invalid=invalid;this.joints=detectJoints(parts);if(changed){this.activeJoint='';this.status('');}el('libraryActiveProject').textContent=project.name;this.renderLibrary();this.renderJoints();this.renderSaved();this.setInvalid(invalid);}
  setInvalid(invalid:boolean){this.invalid=invalid;el<HTMLFieldSetElement>('assemblyFields').disabled=invalid;el<HTMLButtonElement>('hardwareAddRef').disabled=invalid||!this.getRef();el<HTMLButtonElement>('assemblyExport').disabled=invalid||!(this.project?.workshop?.assembly?.joints.length);}

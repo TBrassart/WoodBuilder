@@ -19,30 +19,31 @@ export async function configuration():Promise<Config|null>{try{const r=await fet
 export type Account={id:string;email:string;role:'user'|'admin'|'collector'};
 export type Profile={user_id:string;display_name:string;updated_at:string};
 export class Cloud {
- private token='';private expires=0;private identity:Account|null=null;
+ private token='';private expires=0;private identity:Account|null=null;private generation=0;
  get account(){return this.authenticated&&this.identity?{...this.identity}:null;}
  constructor(readonly config:Config){if(!validConfig(config))throw Error('Configuration Supabase publique invalide.');}
  get authenticated(){return !!this.token&&Date.now()<this.expires;}
  private async request(path:string,method='GET',body?:unknown,admin=false,prefer?:string):Promise<unknown>{
   if(admin&&!this.authenticated)throw Error('Session expirée : reconnectez-vous.');
-  const headers:Record<string,string>={apikey:this.config.key,'Content-Type':'application/json'};
+  const generation=this.generation;const headers:Record<string,string>={apikey:this.config.key,'Content-Type':'application/json'};
   if(admin)headers.Authorization='Bearer '+this.token;
   if(prefer)headers.Prefer=prefer;
   const r=await fetch(this.config.url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(20000),cache:'no-store'});
-  if(!r.ok)throw Error('Supabase : '+r.status+' — opération refusée ou indisponible.');
+  if(admin&&generation!==this.generation)throw Error('Session terminée.');if(admin&&r.status===401)this.clear();if(!r.ok)throw Error('Supabase : '+r.status+' — opération refusée ou indisponible.');
   const t=await r.text();return t?JSON.parse(t):null;
  }
  async loginAccount(email:string,password:string):Promise<Account>{
-  this.clear();
+  this.clear();const generation=this.generation;
   const data=await this.request('/auth/v1/token?grant_type=password','POST',{email,password}) as {access_token?:string;expires_in?:number};
+  if(generation!==this.generation)throw Error('Connexion annulée.');
   if(typeof data?.access_token!=='string'||!Number.isFinite(data.expires_in)||data.expires_in!<=0)throw Error('Session invalide.');
-  this.token=data.access_token;this.expires=Date.now()+data.expires_in!*1000;
+  this.token=data.access_token;this.expires=Date.now()+Math.min(data.expires_in!,3600)*1000;
   try{const user=await this.request('/auth/v1/user','GET',undefined,true) as {id?:string;email?:string};if(typeof user?.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id)||typeof user.email!=='string')throw Error('Identité invalide.');const rows=await this.request('/rest/v1/plankeo_members?select=role','GET',undefined,true) as {role:string}[];if(!Array.isArray(rows)||rows.length>1||rows.some(r=>!['admin','collector'].includes(r.role)))throw Error('Rôle invalide.');this.identity={id:user.id,email:user.email,role:rows[0]?.role==='admin'?'admin':rows[0]?.role==='collector'?'collector':'user'};return {...this.identity};}catch(e){this.clear();throw e;}
  }
  async login(email:string,password:string){const a=await this.loginAccount(email,password);if(a.role!=='admin'){try{await this.logout();}catch{}throw Error('Compte non autorisé à administrer Plankeo.');}}
  async profile():Promise<Profile|null>{const a=this.account;if(!a)throw Error('Connexion requise.');const rows=await this.request('/rest/v1/plankeo_profiles?select=user_id,display_name,updated_at&user_id=eq.'+encodeURIComponent(a.id),'GET',undefined,true) as Profile[];if(!Array.isArray(rows)||rows.length>1||rows.some(r=>r.user_id!==a.id||typeof r.display_name!=='string'||r.display_name.length>80))throw Error('Profil invalide.');return rows[0]??null;}
  async saveProfile(name:string){const a=this.account;if(!a)throw Error('Connexion requise.');if(typeof name!=='string'||name.length>80)throw Error('Nom trop long.');await this.request('/rest/v1/plankeo_profiles?on_conflict=user_id','POST',{user_id:a.id,display_name:name.trim(),updated_at:new Date().toISOString()},true,'resolution=merge-duplicates,return=minimal');}
- clear(){this.token='';this.expires=0;this.identity=null;}
+ clear(){this.generation++;this.token='';this.expires=0;this.identity=null;}
  async logout(){try{if(this.authenticated)await this.request('/auth/v1/logout','POST',{},true);}finally{this.clear();}}
  private assertAdmin(){if(this.account?.role!=='admin')throw Error('Compte administrateur requis.');}
  async library():Promise<AdminLibraryRow[]>{this.assertAdmin();const rows:unknown[]=[];for(let start=0;start<=1000;start+=200){const page=await this.request('/rest/v1/plankeo_library?select=kind,id,payload,revision,updated_at&order=kind,id&limit=200&offset='+start,'GET',undefined,true) as unknown[];if(!Array.isArray(page))throw Error('Bibliothèque invalide.');rows.push(...page);if(page.length<200)return decodeAdminRows(rows);}throw Error('Limite de 1 000 références dépassée.');}

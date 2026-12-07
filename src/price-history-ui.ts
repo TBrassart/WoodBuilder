@@ -1,3 +1,4 @@
+import {privateStore} from './local-scope.js';
 import {activeSeries,dayNumber,freshness,historyCSV,historyKey,inPeriod,mergeHistory,emptyHistory,priceStats,recordPrices,seriesKey,today,validHistory,type PriceHistory,type PriceSeries} from './price-history.js';
 import {suppliers,type Offer} from './suppliers.js';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -9,7 +10,7 @@ function download(text:string,name:string,type:string){const url=URL.createObjec
 export class PriceHistoryUI {
  private h:PriceHistory=emptyHistory();private shared:PriceSeries|null=null;private selected='';private loadFailed=false;
  constructor(private onChange:()=>void,private onStatus:(message:string)=>void){
-  try{const raw=localStorage.getItem(historyKey);if(raw){const x:unknown=JSON.parse(raw);if(!validHistory(x))throw Error('Historique invalide.');this.h=x;}}catch{this.loadFailed=true;this.onStatus('Historique illisible ou stockage indisponible : données non écrasées.');}
+  try{const raw=privateStore.getItem(historyKey);if(raw){const x:unknown=JSON.parse(raw);if(!validHistory(x))throw Error('Historique invalide.');this.h=x;}}catch{this.loadFailed=true;this.onStatus('Historique illisible ou stockage indisponible : données non écrasées.');}
   el('historyOpen').onclick=()=>this.open();el('historyClose').onclick=()=>el<HTMLDialogElement>('historyDialog').close();
   el('historySeries').onchange=()=>{this.selected=el<HTMLSelectElement>('historySeries').value;this.render();};
   el('historyPeriod').onchange=()=>this.render();
@@ -19,7 +20,7 @@ export class PriceHistoryUI {
   el<HTMLInputElement>('historyFile').onchange=async()=>{const i=el<HTMLInputElement>('historyFile'),f=i.files?.[0];i.value='';if(!f)return;try{if(f.size>8e6)throw Error('Fichier trop volumineux.');const v:unknown=JSON.parse(await f.text());if(!validHistory(v))throw Error('Historique invalide.');this.commit(mergeHistory(this.h,v));this.onChange();this.open();}catch(e){this.onStatus(e instanceof Error?e.message:'Import impossible.');}};
   el('historyRemove').onclick=()=>{if(!this.current()||!confirm('Supprimer cette série de relevés ? Exportez-la avant si nécessaire. L’offre commerciale reste inchangée.'))return;try{this.commit({...this.h,series:this.h.series.filter(s=>seriesKey(s.context)!==this.selected)});this.selected='';this.onChange();this.populate();}catch(e){this.onStatus((e as Error).message);}};
  }
- private commit(h:PriceHistory){if(this.loadFailed)throw Error('Historique local illisible : sauvegardez ou réparez le stockage avant modification.');localStorage.setItem(historyKey,JSON.stringify(h));this.h=h;}
+ private commit(h:PriceHistory){if(this.loadFailed)throw Error('Historique local illisible : sauvegardez ou réparez le stockage avant modification.');privateStore.setItem(historyKey,JSON.stringify(h));this.h=h;}
  record(offers:readonly Offer[],review=false){const next=recordPrices(this.h,offers,review?'review':'seed');if(JSON.stringify(next)!==JSON.stringify(this.h))this.commit(next);}
  summary(o:Offer,shared=false){const s=shared?undefined:activeSeries(this.h,o);const points=s?.points??[{date:o.observed,price:o.price,source:o.source}];return {stats:priceStats(points),fresh:freshness(points),series:s};}
  overview(offers:readonly Offer[]){let stale=0,unknown=0,drops=0;for(const o of offers){const x=this.summary(o);if(x.fresh.state==='stale'||x.fresh.state==='future')stale++;if(x.fresh.state==='unknown')unknown++;if(x.stats.delta!==null&&x.stats.delta<0)drops++;}el('historyOverview').textContent=this.h.series.length+' séries · '+this.h.series.reduce((a,s)=>a+s.points.length,0)+' relevés · '+stale+' prix à revérifier · '+unknown+' inconnus · '+drops+' baisses au dernier relevé connu';}
