@@ -1,4 +1,4 @@
-# Plankeo 0.9.1 — Mixed Format Optimizer
+# Plankeo 0.10.0 — Smart Shopping & Affiliation
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -202,3 +202,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 
 ### 0.9.1 — Mixed Format Optimizer
 - Recherche mixte guillotine sur offres compatibles à prix connu (48 stratégies par besoin/panier), lots entiers et coût marginal, choix du meilleur résultat face au format unique ; à coût égal, surface achetée moindre. Filtre activable, baseline et économie affichées, couverture par besoin corrigée, aperçu par panneau, CSV par offre. Limites : 24 offres et 120 pièces par matériau/panier pour la recherche mixte, fallback format unique signalé ; 60 formats distincts pour le comparateur existant. Heuristique sans garantie d'optimalité globale ; aucun mélange d'épaisseurs, aucune consolidation des livraisons. Supabase reporté à 0.10.1 avant V1. Voir docs/mixed-formats.md.
+
+### 0.10.0 — Smart Shopping & Affiliation
+- Shopping Studio : sélectionner un panier optimisé, sauvegarde locale par projet, liste groupée par enseigne/vendeur/magasin, achats cochés, dépenses réelles saisies, budget cible, retrait/livraison/mixte et frais saisis manuellement. Indications de baisse sur nouveaux relevés récents du même contexte, sans modification silencieuse du panier. Import/export JSON et CSV. Dossier A4 optionnel sur le panier, recalcul des plans par offre sans dépasser les quantités initiales ; projet modifié ou recalcul impossible bloque ce scénario. Liens directs par défaut et registre vide d'affiliation approuvée avec divulgation. Aucun programme affilié activé.
+- Supabase, authentification, synchronisation et collecte distante restent obligatoires en 0.10.1 avant V1. Données locales uniquement. Voir docs/smart-shopping.md.

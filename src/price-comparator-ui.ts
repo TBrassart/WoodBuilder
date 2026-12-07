@@ -12,7 +12,7 @@ function button(t:string,fn:()=>void){const b=node('button',t,'outline') as HTML
 function download(text:string,name:string){const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export class PriceComparatorUI {
  private project?:Project;private parts:Part[]=[];private invalid=false;private signature='';private generation=0;private result?:Comparison;
- constructor(private catalog:()=>{offers:Offer[];refs:Technical[]}){
+ constructor(private catalog:()=>{offers:Offer[];refs:Technical[]},private selectBasket:(b:Basket,r:Comparison)=>void=()=>{}){
   const select=el<HTMLSelectElement>('priceCompareMerchant');for(const s of suppliers)select.add(new Option(s.name,s.id));
   el('priceCompareForm').oninput=()=>this.invalidate();
   el('cutForm').addEventListener('input',()=>this.invalidate());
@@ -41,6 +41,6 @@ export class PriceComparatorUI {
  for(const l of b.lines){const o=l.offer,detail=node('div','','price-buy-line');detail.append(node('strong',l.need.name),node('p',(suppliers.find(s=>s.id===o.supplierId)?.name??o.supplierId)+' · '+o.name),node('p',(l.plan?o.length+' × '+o.width+' × '+o.thickness+' mm · ':'')+fmt(l.required)+' '+l.need.unit+' nécessaires · '+l.packs+' lot(s) de '+o.pack+' = '+fmt(l.bought)+' achetés · '+money(l.cost)),node('p','Relevé '+o.observed+' · '+(o.stock==='available'?'Stock signalé disponible':'Stock inconnu')+(l.age>30?' · Obsolète':'')+(o.seller?' · '+o.seller:'')+(o.location?' · '+o.location:''),'workshop-note'));
  if(l.plan)detail.append(node('p','Rendement sur panneaux utilisés : '+fmt(l.plan.stockArea?100*l.plan.usedArea/l.plan.stockArea:0)+' % · '+fmt(l.plan.reusableArea/1e6)+' m² de chutes réutilisables · '+fmt(l.bought-l.required)+' panneau(x) entier(s) en surplus','workshop-note'));
  if(l.plan)detail.append(this.preview(l.plan));if(l.need.note)detail.append(node('p',l.need.note,'workshop-note'));const a=document.createElement('a');a.href=o.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Fiche produit';detail.append(a);list.append(detail);}
- card.append(list);const actions=node('div','','workshop-actions');actions.append(button('Exporter achats CSV',()=>{if(this.result===r)download(basketCSV(b),'plankeo-panier-'+b.id+'.csv');}));if(b.lines.some(l=>l.plan))actions.append(button('Exporter découpes CSV',()=>{if(this.result===r)download(basketCutsCSV(b),'plankeo-decoupes-'+b.id+'.csv');}));card.append(actions);root.append(card);}
+ card.append(list);const actions=node('div','','workshop-actions');actions.append(button('Utiliser ce panier pour les achats',()=>{if(this.result===r)this.selectBasket(b,r);}));actions.append(button('Exporter achats CSV',()=>{if(this.result===r)download(basketCSV(b),'plankeo-panier-'+b.id+'.csv');}));if(b.lines.some(l=>l.plan))actions.append(button('Exporter découpes CSV',()=>{if(this.result===r)download(basketCutsCSV(b),'plankeo-decoupes-'+b.id+'.csv');}));card.append(actions);root.append(card);}
  }
 }
