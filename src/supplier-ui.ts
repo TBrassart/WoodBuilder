@@ -1,5 +1,6 @@
 import {suppliers,audited,accessLabels,validOffers,validOffer,mergeOffers,unitPrice,isLinked,type Technical,type Offer} from './suppliers.js';
 import {readCandidates,mergeCandidates,possibleDuplicates,type Candidate} from './catalog-candidates.js';
+import {Cloud,configuration} from './catalog-cloud.js';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const input=(id:string)=>el<HTMLInputElement>(id);
 const value=(id:string)=>input(id).value.trim();
@@ -20,6 +21,7 @@ export class SupplierUI{
   el('supplierAuditSearch').oninput=()=>this.renderAudit();el('supplierSearch').oninput=()=>this.renderOffers();filter.onchange=()=>this.renderOffers();
   el('supplierCandidateImport').onclick=()=>input('supplierCandidateFile').click();
   input('supplierCandidateFile').onchange=async()=>{const f=input('supplierCandidateFile').files?.[0];if(!f)return;try{if(f.size>4e6)throw Error('Fichier trop volumineux.');this.candidates=mergeCandidates(this.candidates,readCandidates(JSON.parse(await f.text())));this.saveCandidates();this.renderCandidates();}catch(e){this.status(e instanceof Error?e.message:'Import impossible.');}finally{input('supplierCandidateFile').value='';}};
+  el('supplierCloudImport').onclick=async()=>{try{const c=await configuration();if(!c)throw Error('Catalogue partagé non configuré. Les offres locales restent disponibles.');const rows=(await new Cloud(c).offers()).map(x=>x.payload);if(!confirm('Importer '+rows.length+' offres publiées ? Les conflits avec les offres locales sont refusés.'))return;this.offers=mergeOffers(this.offers,rows);this.save();this.renderOffers();}catch(e){this.status(e instanceof Error?e.message:'Import distant impossible.');}};
   el('supplierNew').onclick=()=>this.edit();el('supplierCancel').onclick=()=>el<HTMLDialogElement>('supplierDialog').close();
   el('supplierTechnical').onchange=()=>this.syncTechnical();
   el('supplierForm').onsubmit=e=>{e.preventDefault();this.submit();};

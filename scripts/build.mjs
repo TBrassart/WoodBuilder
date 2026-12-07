@@ -12,4 +12,5 @@ const assetDir='js-v'+version;
 cpSync('dist/js','dist/'+assetDir,{recursive:true});
 const html=readFileSync('dist/index.html','utf8').replace('src="js/app.js"','src="'+assetDir+'/app.js"').replace('href="style.css"','href="style.css?v='+version+'"');
 writeFileSync('dist/index.html',html);
+const admin=readFileSync('dist/catalog-admin.html','utf8').replace('src="js/catalog-web-admin.js"','src="'+assetDir+'/catalog-web-admin.js"').replace('href="style.css"','href="style.css?v='+version+'"').replace('href="catalog-admin.css"','href="catalog-admin.css?v='+version+'"');writeFileSync('dist/catalog-admin.html',admin);
 console.log('Build WoodBuilder prêt : dist/');

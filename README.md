@@ -1,4 +1,4 @@
-# Plankeo 0.8.2 — Catalog Admin Studio
+# Plankeo 0.8.2.1 — Web Admin Studio
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -174,3 +174,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### 0.8.2 — Catalog Admin Studio
 - Studio Tkinter local Windows, lancement CatalogAdmin.cmd (Python 3.10+ avec Tk), registre de sources, import désactivé, export manifeste, analyse HTML et collecte autorisée en tâche locale, historique des sessions et erreurs, export de relevés. Données dans LOCALAPPDATA, aucun serveur ni accès administrateur cloud.
 - File de candidats persistante côté navigateur (500), fusion par identifiant et date, signalement de doublons potentiels URL/SKU/EAN par enseigne, revue explicite avant création ou actualisation. Aucun prix appliqué automatiquement. Voir [documentation](docs/catalog-admin.md).
+
+### V0.8.2.1 — Web Admin Studio & Backend
+- Interface d'administration GitHub Pages, connexion Supabase par compte autorisé, sources privées, sessions, transfert vers revue locale, publication/retrait des offres, import du catalogue partagé. Schéma SQL RLS à appliquer dans un projet dédié. Aucune clé secrète côté client. Version npm valide : 0.8.2-web.1.
+- Backend non provisionné ; voir [procédure](docs/web-admin.md). Pas de création de compte, de collecte distante active ni de qualification RLS live dans ce commit.
