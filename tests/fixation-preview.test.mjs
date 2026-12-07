@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {makeParts,newProject} from '../dist/js/engine.js';
+import {fixationPreview,detectJoints,hardwarePresets,planJoint,assemblyHardware} from '../dist/js/assembly.js';
+const p=newProject('shelf','preview',1),parts=makeParts(p.template,p.params);
+test('empty assembly previews without persisting or generating purchases',()=>{const a={joints:[]},before=JSON.stringify(a),f=fixationPreview(a,parts);assert.ok(f.provisional);assert.ok(f.markers.length>0);assert.equal(JSON.stringify(a),before);assert.deepEqual(assemblyHardware(a,parts),[]);assert.deepEqual(fixationPreview(undefined,[]).markers,[]);});
+test('saved markers take priority over suggestions',()=>{const ref=hardwarePresets.find(r=>r.id==='vis-440');const j=detectJoints(parts).find(j=>j.kind==='face-edge'&&!planJoint(j,{jointId:j.id,labels:[j.a.label,j.b.label],ref,count:2,offset:20}).errors.length);assert.ok(j);const c={jointId:j.id,labels:[j.a.label,j.b.label],ref,count:2,offset:20};const f=fixationPreview({joints:[c]},parts);assert.equal(f.provisional,false);assert.equal(f.markers.length,2);assert.equal(f.invalid,0);});
+test('obsolete saved joint never silently replaced by suggestions',()=>{const f=fixationPreview({joints:[{jointId:'missing',labels:['a','b'],ref:hardwarePresets[0],count:2,offset:20}]},parts);assert.equal(f.provisional,false);assert.equal(f.invalid,1);assert.equal(f.markers.length,0);});

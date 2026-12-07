@@ -11,8 +11,8 @@ const dot=(a:Vec,b:Vec)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const faces:FaceDef[]=[{idx:[0,1,2,3],normal:[0,0,-1],light:.76,axis:2,sign:-1},{idx:[4,7,6,5],normal:[0,0,1],light:.95,axis:2,sign:1},{idx:[0,4,5,1],normal:[0,-1,0],light:.65,axis:1,sign:-1},{idx:[3,2,6,7],normal:[0,1,0],light:1.13,axis:1,sign:1},{idx:[0,3,7,4],normal:[-1,0,0],light:.82,axis:0,sign:-1},{idx:[1,5,6,2],normal:[1,0,0],light:.87,axis:0,sign:1}];
 const shade=(hex:string,k:number)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('');
 export class Viewer{
- private markers:Marker[]=[];
- setMarkers(markers:Marker[]){this.markers=markers;}
+ private markers:Marker[]=[];private markerLabel='Fixations — rayons X';private markerPreview=false;
+ setMarkers(markers:Marker[],label='Fixations — rayons X',provisional=false){this.markers=markers;this.markerLabel=label;this.markerPreview=provisional;}
  private ctx:CanvasRenderingContext2D;private parts:Part[]=[];private color='#c29b6d';private selected:string[]=[];private appearance=new Map<string,Appearance>();private exploded=false;private dimensions=false;private yaw=.58;private pitch=.36;private zoom=1;private width=800;private height=1200;private depth=350;private gpu:GPU|null=null;private quads:Quad[]=[];private isolated=false;private opened=false;private grain=true;private pinch=0;private touches=new Map<number,[number,number]>();private scaleY=1;private dragShelf=false;private shelfDragId:string|null=null;private shelfDelta=0;private buffer:DepthBuffer|null=null;private pointer:{x:number;y:number;move:number}|null=null;
  onSelect:(id:string)=>void=()=>{};onShelfMove:(id:string,delta:number)=>void=()=>{};onBackend:(name:string)=>void=()=>{};
  setOptions(isolated:boolean,opened:boolean,grain:boolean,dragShelf:boolean){this.isolated=isolated;this.opened=opened;this.grain=grain;this.dragShelf=dragShelf;this.draw();}
@@ -32,8 +32,8 @@ export class Viewer{
  this.quads=quads;ctx.setTransform(1,0,0,1,0,0);if(this.gpu){try{ctx.drawImage(this.gpu.render(c.width,c.height,quads),0,0);}catch{this.gpu=null;this.onBackend(this.backend);}}if(!this.gpu){const image=ctx.getImageData(0,0,c.width,c.height);const buffer=new DepthBuffer(c.width,c.height,image.data);for(const q of quads)buffer.quad(q.vertices,q.owner,q.color,q.edge,q.edgeWidth);ctx.putImageData(image,0,0);this.buffer=buffer;}
  if(!this.exploded&&!this.opened&&!this.isolated&&this.markers.length){
   ctx.setTransform(sx,0,0,sy,0,0);ctx.lineCap='round';
-  for(const marker of this.markers){const [x,y]=project(marker.start),[xx,yy]=project(marker.end),[cx,cy]=project(marker.point);ctx.strokeStyle='#24342b';ctx.lineWidth=Math.max(3,marker.diameter*s+2);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke();ctx.strokeStyle=marker.family==='Tourillons'?'#dca95e':'#c6e8ed';ctx.lineWidth=Math.max(1.5,marker.diameter*s);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke();ctx.fillStyle='#ffcb6b';ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fill();}
-  ctx.lineCap='butt';ctx.font='600 11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#365d4a';ctx.fillRect(8,47,146,21);ctx.fillStyle='#fff';ctx.fillText('Fixations — rayons X',14,52);
+  for(const marker of this.markers){const [x,y]=project(marker.start),[xx,yy]=project(marker.end),[cx,cy]=project(marker.point);ctx.strokeStyle='#24342b';ctx.lineWidth=Math.max(6,marker.diameter*s+3);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke();ctx.strokeStyle=this.markerPreview?'#ffcd72':marker.family==='Tourillons'?'#dca95e':'#c6e8ed';ctx.lineWidth=Math.max(3,marker.diameter*s);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke();ctx.fillStyle='#ffcb6b';ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();}
+  ctx.lineCap='butt';ctx.font='600 11px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#365d4a';ctx.fillRect(8,47,Math.min(w-16,ctx.measureText(this.markerLabel).width+14),21);ctx.fillStyle='#fff';ctx.fillText(this.markerLabel,14,52,Math.max(1,w-28));
  }
  if(this.dimensions&&!this.exploded&&!this.opened&&!this.isolated&&this.parts.length){
   const b=bounds(this.parts),lo=b.min,hi=b.max,farZ=view[2]>=0?hi[2]:lo[2],sideX=view[0]>=0?hi[0]:lo[0];

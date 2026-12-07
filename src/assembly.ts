@@ -34,3 +34,25 @@ export function assemblyComplete(a:Assembly|undefined,parts:readonly Part[]){ret
 const csvCell=(v:unknown)=>{let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
 const mm=(v:number)=>Math.round(v*1000)/1000;
 export function drillingCSV(a:Assembly|undefined,parts:readonly Part[]){const rows:unknown[][]=[['Jonction','Pièce ID','Pièce','Type','X local mm','Y local mm','Z local mm','Axe','Sens','Profondeur nominale mm','Diamètre nominal mm','Note']];for(const s of assemblyStatus(a,parts)){if(s.result.errors.length){rows.push([s.config.jointId,'','','Non valide','','','','','','',''+s.result.errors.join(' ')]);continue;}for(const h of s.result.holes)rows.push([s.config.jointId,h.partId,h.partLabel,h.kind,...h.local.map(mm),['X','Y','Z'][h.axis],h.direction,mm(h.depth),h.diameter??'','Origine : coin min. XYZ du panneau, repère meuble ; vérifier fabricant, jeux et perçage.']);}return '\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')+'\r\n';}
+
+/** Non-persistent geometric illustration only. Never adds hardware, drilling or costs. */
+export function fixationPreview(a:Assembly|undefined,parts:readonly Part[]){
+ const states=assemblyStatus(a,parts);
+ if(states.length)return {markers:states.flatMap(s=>s.result.markers),provisional:false,invalid:states.filter(s=>s.result.errors.length>0).length};
+ const refs=['vis-440','vis-350','vis-450','vis-560','dowel-630','dowel-830'].map(id=>hardwarePresets.find(r=>r.id===id)!);
+ const markers:Marker[]=[];
+ for(const j of detectJoints(parts)){
+  if(j.kind!=='face-edge')continue;
+  const span=j.max[j.longAxis]-j.min[j.longAxis];
+  let found=false;
+  for(const count of [2,1]){
+   for(const ref of refs){
+    const c:JointConfig={jointId:j.id,labels:[j.a.label,j.b.label],ref,count,offset:Math.min(20,span/4)};
+    const result=planJoint(j,c);
+    if(!result.errors.length){markers.push(...result.markers);found=true;break;}
+   }
+   if(found)break;
+  }
+ }
+ return {markers,provisional:true,invalid:0};
+}

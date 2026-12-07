@@ -1,4 +1,4 @@
-# WoodBuilder 0.6.0 — Assembly Studio & Hardware Library
+# WoodBuilder 0.6.1 — Fixation Preview
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -142,3 +142,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Points de perçage nominaux exportables en CSV, axes XYZ et origine min. du panneau ; diamètre des avant-trous/fraisage de vis à définir selon fabricant, colle et jeux non modélisés. Aucun dimensionnement mécanique, aucune validation de résistance ni garantie de compatibilité inter-accessoires. Les repères de fixation sont projetés en rayons X dans la vue assemblée, pas des maillages détaillés.
 - Quantités automatiques ajoutées aux listes de courses et au Cut Optimizer sans modifier les lignes manuelles. Les jonctions devenues incompatibles restent visibles et sont exclues des achats calculés ; les coûts sont alors partiels. Éviter la double saisie avec les lignes manuelles.
 - Huit tests unitaires dédiés réussis localement avec interfaces de type isolées ; compilation et tests de l'ensemble du dépôt confiés au pipeline GitHub. Interface non qualifiée sur smartphone physique.
+
+### 0.6.1 — Fixation Preview
+- Bouton Fixations : aperçu géométrique indicatif en l’absence de jonctions enregistrées, sans mutation du projet, perçages ni achats. Repères enregistrés prioritaires, état vide/invalide explicite et accès direct aux jonctions.
+- Aperçu ponctuel d’une jonction avant enregistrement ; retour à la vue assemblée et repères renforcés. Suggestions non certifiées : vérifier collisions entre fixations, résistance et documentation fabricant.
