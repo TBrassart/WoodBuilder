@@ -1,4 +1,4 @@
-# Plankeo 0.8.3 — Automatic Product Matching
+# Plankeo 0.8.4 — Price History
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -191,3 +191,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### 0.8.3 — Automatic Product Matching
 - Moteur heuristique local sans IA distante : normalisation des accents, décimales et unités, familles, essences, épaisseur, dimensions de certaines fixations, indice explicable et filtres de la file. Les incompatibilités explicites reconnues sont exclues. Une suggestion reste une piste, jamais une équivalence certifiée ou une association enregistrée automatiquement. Formats du titre proposés après sélection et à confirmer ; aucun conditionnement déduit.
 - Supabase reporté au lot 0.10.1, obligatoire avant V1.0 ; menu Administration et import partagé masqués temporairement. Code, schéma SQL et workflow manuel conservés sans activation. Aucun appel réseau nécessaire pour le matching. Aucun catalogue réel collecté. Voir docs/product-matching.md.
+
+### 0.8.4 — Price History
+- Historique local par offre et contexte commercial (enseigne, vendeur, magasin, SKU/EAN, URL, référence technique, dimensions et conditionnement). Migration du prix existant à sa date réelle ; relevés nouveaux lors de l'enregistrement/import d'offres, pas de prix inventés. Une date par série, corrections explicites et prix nuls non substitués à un prix connu.
+- Dernier prix connu conservé en cas de relevé ancien ou sans prix du même contexte ; aucune actualisation artificielle de date. Graphique, périodes, min/max/moyenne, variation absolue/relative, indicateur >30 jours, export CSV et import/export JSON avec refus des conflits. Les offres supprimées conservent leurs séries jusqu'à suppression explicite. Stockage local borné, sans synchronisation ni alertes automatiques. Supabase reste en V0.10.1 avant V1. Voir docs/price-history.md.
