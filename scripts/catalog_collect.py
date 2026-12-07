@@ -1,5 +1,5 @@
 """Plankeo catalogue collector: offline HTML or explicitly permitted HTTPS pages.
-No browser impersonation, redirects, discovery crawl, accounts or bypass.
+No browser impersonation, redirects, automatic discovery crawl, accounts or bypass.
 """
 import argparse
 import datetime as dt
@@ -14,6 +14,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request, ProxyHandler
 from urllib.error import HTTPError
+try:
+    from .catalog_extract import meta_product, technical_clues
+except ImportError:
+    from catalog_extract import meta_product, technical_clues
 
 HOSTS = {
     "castorama": {"www.castorama.fr", "castorama.fr"},
@@ -21,7 +25,7 @@ HOSTS = {
     "leroy-merlin": {"www.leroymerlin.fr", "leroymerlin.fr"},
     "manomano": {"www.manomano.fr", "manomano.fr"},
 }
-AGENT = "PlankeoCatalog/0.8.1"
+AGENT = "PlankeoCatalog/0.10.1-alpha.5.1"
 LIMIT = 4_000_000
 
 def checked_url(supplier, url):
@@ -97,15 +101,25 @@ def extract(html,supplier,url,observed):
         for x in walk(root):
             if typed(x,"Product") and short(x.get("name"),240) and x not in products:
                 products.append(x)
-    if len(products)!=1:
+    method="JSON-LD"
+    if not products:
+        p=meta_product(html)
+        method="HTML meta produit"
+    elif len(products)==1:
+        p=products[0]
+    else:
         raise ValueError("Produit absent ou ambigu : revue manuelle nécessaire")
-    p=products[0]
     offers=p.get("offers",[])
     if isinstance(offers,dict):
         offers=[offers]
     offer=offers[0] if isinstance(offers,list) and len(offers)==1 and isinstance(offers[0],dict) and typed(offers[0],"Offer") else {}
     currency=short(offer.get("priceCurrency"),3).upper()
     price=amount(offer.get("price")) if currency=="EUR" else None
+    expiry=offer.get("priceValidUntil")
+    if expiry is not None:
+        try:
+            if not isinstance(expiry,str) or dt.date.fromisoformat(expiry)<dt.date.fromisoformat(observed):price=None
+        except ValueError:price=None
     availability=short(offer.get("availability"),100).split("/")[-1]
     stock={"InStock":"available","OutOfStock":"unavailable","SoldOut":"unavailable"}.get(availability,"unknown")
     ean=""
@@ -115,11 +129,30 @@ def extract(html,supplier,url,observed):
             ean=v
             break
     seller=offer.get("seller",{})
+    dims,pack,conflicts=technical_clues(p)
+    # Explicit reference price only; no claimed promotion unless a single EUR
+    # strikethrough price is greater than the active price.
+    specs=offer.get("priceSpecification",[])
+    if isinstance(specs,dict):specs=[specs]
+    old=set()
+    if isinstance(specs,list):
+        for spec in specs[:30]:
+            if isinstance(spec,dict) and str(spec.get("priceType","")).split("/")[-1]=="StrikethroughPrice" and spec.get("priceCurrency")=="EUR":
+                n=amount(spec.get("price"))
+                if n is not None:old.add(n)
+    reference=next(iter(old)) if len(old)==1 and price is not None and next(iter(old))>price else None
+    labels={"length":"L","width":"l","thickness":"ép.","diameter":"Ø"}
+    clues=[labels[k]+" "+str(v)+" mm" for k,v in dims.items()]
+    if pack is not None:clues.append("lot "+str(pack))
+    if reference is not None:clues.append("prix barré déclaré "+str(reference)+" EUR")
+    notes=method+" : prix EUR affiché, TTC et unité de vente à confirmer."
+    if clues:notes+=" Indices non vérifiés : "+", ".join(clues)+"."
+    if conflicts:notes+=" À arbitrer : "+" ; ".join(conflicts)+"."
     return {"id":hashlib.sha256((supplier+"|"+url).encode()).hexdigest()[:32],
         "supplierId":supplier,"url":url,"name":short(p.get("name"),240),
         "sku":short(p.get("sku"),100),"ean":ean,"seller":short(seller.get("name"),160) if isinstance(seller,dict) else "",
         "observed":observed,"price":price,"stock":stock,
-        "notes":"JSON-LD : prix EUR affiché, TTC/unité de vente, dimensions et conditionnement à confirmer."}
+        "notes":notes[:1000]}
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
@@ -186,6 +219,11 @@ def collect_live(config):
         if not isinstance(row,dict) or row.get("enabled") is not True or not short(row.get("permission"),500):
             raise ValueError("Autorisation documentée et activation explicite requises")
         checked_url(row.get("supplierId"),row.get("url"))
+    configured=config.get("min_delay",5)
+    if isinstance(configured,bool) or not isinstance(configured,(int,float)) or not math.isfinite(configured) or not 5<=configured<=60:
+        raise ValueError("Temporisation entre 5 et 60 secondes requise")
+    if len({r["url"] for r in config["sources"]})!=len(config["sources"]):
+        raise ValueError("URL dupliquée")
     candidates=[]
     errors=[]
     robots={}
@@ -205,13 +243,17 @@ def collect_live(config):
             allowed,delay=robots_allowed(robots[origin],url)
             if not allowed:
                 raise ValueError("robots.txt interdit ou temporisation non prise en charge")
-            time.sleep(max(0,delay-(time.monotonic()-last[origin])))
+            time.sleep(max(0,max(configured,delay)-(time.monotonic()-last[origin])))
             html=read_url(url)
             last[origin]=time.monotonic()
             candidates.append(extract(html,supplier,url,dt.date.today().isoformat()))
         except (OSError,ValueError,HTTPError) as exc:
             stopped.add(origin)
-            errors.append({"url":url,"error":str(exc)[:300]})
+            if isinstance(exc,HTTPError):
+                reason=("HTTP "+str(exc.code)+" — "+("limitation de débit" if exc.code==429 else "accès refusé" if exc.code in (401,403) else "redirection refusée" if 300<=exc.code<400 else "réponse non exploitable"))
+            elif isinstance(exc,ValueError):reason="Validation : "+str(exc)[:250]
+            else:reason="Réseau ou délai dépassé"
+            errors.append({"url":url,"error":reason[:300]})
     return candidates,errors
 
 def main():

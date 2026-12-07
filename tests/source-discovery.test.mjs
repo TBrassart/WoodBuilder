@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {discoveryRows} from '../dist/js/source-discovery.js';import {validSource} from '../dist/js/catalog-cloud.js';
+const row={supplier_id:'castorama',url:'https://www.castorama.fr/test/123_CAFR.prd',enabled:false,permission:''},pack=sources=>({schema:'plankeo-source-discovery-v1',sources});
+test('discovery deduplicates and never activates sources',()=>{assert.deepEqual(discoveryRows(pack([row,row]),[],validSource),[row]);assert.deepEqual(discoveryRows(pack([row]),[row],validSource),[]);});
+test('reject active sources, permissions, cross domain and IDs',()=>{for(const x of [{...row,enabled:true},{...row,permission:'fake'},{...row,url:'https://example.com/p'},{...row,id:'x'}])assert.throws(()=>discoveryRows(pack([x]),[],validSource));});

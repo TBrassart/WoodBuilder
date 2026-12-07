@@ -222,3 +222,6 @@ Projet Supabase Plankeo dédié configuré (clé publishable uniquement), schém
 
 ### 0.10.1-alpha.5 — Catalog Collection Engine
 - Import privé CSV normalisé de flux autorisés, modèle CSV, revue des candidats avec liens produits et journal des erreurs, planification GitHub opt-in (variable absente par défaut). Le collecteur conserve ses droits limités et ne publie aucune offre. Voir docs/collection-engine.md.
+
+### 0.10.1-alpha.5.1 — Advanced Scraping Engine
+Extraction JSON-LD et fallback meta HTML produit, indices de dimensions/conditionnement/prix barré, contradictions, prix expirés, diagnostics HTTP, temporisation configurable, découverte bornée de pistes par sitemap ou liste HTML autorisée et import privé désactivé. Voir docs/advanced-scraping.md.

@@ -1,3 +1,4 @@
+import {discoveryRows} from './source-discovery.js';
 import {feedSession,feedHeader} from './catalog-feed.js';
 import {LibraryAdminUI} from './library-admin-ui.js';
 import {Cloud,configuration,validConfig,validSource,merchants,sessionResult,type Source,type Config} from './catalog-cloud.js';
@@ -39,6 +40,8 @@ el('adminSourceClear').onclick=clearSource;
 el('adminSourceForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{const s:Source={id:editing,supplier_id:val('adminMerchant'),url:val('adminURL'),permission:val('adminPermission'),enabled:inp('adminEnabled').checked};if(!validSource(s))throw Error('Domaine exact, HTTPS et autorisation requise si active.');await cloud!.saveSource(s);clearSource();await refresh();});});
 el('adminImport').onclick=()=>inp('adminFile').click();
 inp('adminFile').onchange=()=>{const f=inp('adminFile').files?.[0];inp('adminFile').value='';if(!f)return;run(async()=>{if(f.size>4e6)throw Error('Fichier trop volumineux.');await cloud!.importRun(sessionResult(JSON.parse(await f.text())));await refresh();});};
+el('adminDiscoveryImport').onclick=()=>inp('adminDiscoveryFile').click();
+inp('adminDiscoveryFile').onchange=()=>{const f=inp('adminDiscoveryFile').files?.[0];inp('adminDiscoveryFile').value='';if(!f)return;run(async()=>{if(f.size>1e6)throw Error('Fichier trop volumineux.');const data:unknown=JSON.parse(await f.text()),rows=discoveryRows(data,await cloud!.sources(),validSource);if(!rows.length){status('Aucune nouvelle piste.');return;}if(!confirm('Ajouter '+rows.length+' URL à la liste privée, toutes désactivées ?'))return;const count=await cloud!.importDiscovery(data);await refresh();status(count+' pistes ajoutées, désactivées.');});};
 el('adminFeedTemplate').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+feedHeader+'\r\n'],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='plankeo-flux.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 el('adminFeedImport').onclick=()=>inp('adminFeedFile').click();
 inp('adminFeedFile').onchange=()=>{const f=inp('adminFeedFile').files?.[0];inp('adminFeedFile').value='';if(!f)return;run(async()=>{if(f.size>4e6)throw Error('Fichier trop volumineux.');const permission=val('adminFeedPermission');const data=await feedSession(await f.text(),permission);if(!confirm('Importer '+data.candidates.length+' candidats dans une session privée ? Vous confirmez disposer des droits de collecte et de réutilisation. Aucun prix publié.'))return;await cloud!.importRun(data);await refresh();status('Flux importé dans une session privée. Vérifiez les candidats avant publication.');});};

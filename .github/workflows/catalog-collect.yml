@@ -20,5 +20,6 @@ jobs:
           PLANKEO_SUPABASE_URL: ${{ secrets.PLANKEO_SUPABASE_URL }}
           PLANKEO_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PLANKEO_SUPABASE_PUBLISHABLE_KEY }}
           PLANKEO_COLLECTOR_EMAIL: ${{ secrets.PLANKEO_COLLECTOR_EMAIL }}
+          PLANKEO_MIN_DELAY: ${{ vars.PLANKEO_MIN_DELAY }}
           PLANKEO_COLLECTOR_PASSWORD: ${{ secrets.PLANKEO_COLLECTOR_PASSWORD }}
         run: python3 scripts/catalog_cloud_worker.py

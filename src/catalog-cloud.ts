@@ -1,3 +1,4 @@
+import {discoveryRows} from './source-discovery.js';
 import {sharedSeries,sameSeries} from './shared-catalog.js';
 import type {PriceSeries} from './price-history.js';
 import {validEntry,decodeAdminRows,importEntries,type LibraryEntry,type AdminLibraryRow} from './library-admin.js';
@@ -46,6 +47,7 @@ export class Cloud {
  async createLibrary(entries:readonly LibraryEntry[]){this.assertAdmin();const current=await this.library(),rows=importEntries({schema:'plankeo-official-library-v1',entries},current);await this.request('/rest/v1/plankeo_library','POST',rows,true,'return=minimal');}
  async updateLibrary(entry:LibraryEntry,revision:number){this.assertAdmin();if(!validEntry(entry)||!Number.isSafeInteger(revision)||revision<1)throw Error('Référence invalide.');const rows=decodeAdminRows(await this.request('/rest/v1/plankeo_library?kind=eq.'+entry.kind+'&id=eq.'+encodeURIComponent(entry.id)+'&revision=eq.'+revision+'&select=kind,id,payload,revision,updated_at','PATCH',{payload:entry.payload},true,'return=representation'));if(rows.length!==1||rows[0].revision!==revision+1)throw Error('Référence modifiée entre-temps ou opération refusée. Rechargez la bibliothèque.');return rows[0];}
  async sources(){return await this.request('/rest/v1/plankeo_sources?select=*&order=created_at.desc&limit=500','GET',undefined,true) as Source[];}
+ async importDiscovery(x:unknown){this.assertAdmin();const rows=discoveryRows(x,await this.sources(),validSource);if(!rows.length)return 0;await this.request('/rest/v1/plankeo_sources','POST',rows,true,'return=minimal');return rows.length;}
  async saveSource(s:Source){if(!validSource(s))throw Error('Source invalide ou autorisation manquante.');const {id,...body}=s;await this.request('/rest/v1/plankeo_sources'+(id?'?id=eq.'+encodeURIComponent(id):''),id?'PATCH':'POST',body,true,'return=minimal');}
  async deleteSource(id:string){await this.request('/rest/v1/plankeo_sources?id=eq.'+encodeURIComponent(id),'DELETE',undefined,true,'return=minimal');}
  async runs(){return await this.request('/rest/v1/plankeo_runs?select=id,created_at,mode&order=created_at.desc&limit=100','GET',undefined,true) as {id:string;created_at:string;mode:string}[];}

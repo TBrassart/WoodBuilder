@@ -40,6 +40,8 @@ def collect(client,collect_fn=collect_live):
     if not isinstance(rows,list) or not 1<=len(rows)<=20:
         raise ValueError("Activer entre 1 et 20 sources autorisées")
     config={"sources":[{"supplierId":r["supplier_id"],"url":r["url"],"permission":r["permission"],"enabled":r["enabled"]} for r in rows]}
+    raw_delay=os.environ.get('PLANKEO_MIN_DELAY','5') or '5'
+    config['min_delay']=float(raw_delay)
     candidates,errors=collect_fn(config)
     client.request("/rest/v1/plankeo_runs","POST",{"mode":"live","result":{"schema":"plankeo-candidates-v1","candidates":candidates,"errors":errors}})
     return len(candidates),len(errors)
