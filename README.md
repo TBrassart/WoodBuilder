@@ -71,7 +71,7 @@ Le registre npm était inaccessible lors de la création de ce lot. Pour livrer 
 
 ## Roadmap commerciale et technique
 
-Priorité : publier la V1.0 Android sans rendre la conception, la fabrication ni la liste de courses dépendantes d'un service distant. Les versions postérieures à la V1.0 sont indicatives.
+Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'achat intelligent avant la publication commerciale V1.0 Android, sans rendre la conception, la fabrication ni la liste de courses dépendantes d'un service distant. Les intégrations marchandes et l'affiliation restent conditionnées aux accès et autorisations effectivement obtenus ; les solutions manuelles/importées constituent le mode de secours. La V1.0 doit inclure les trois modules fonctionnels, sans promettre de tarifs en direct ni de commissions pour les enseignes non connectées.
 
 | Version | Lot | Périmètre |
 | --- | --- | --- |
@@ -79,12 +79,13 @@ Priorité : publier la V1.0 Android sans rendre la conception, la fabrication ni
 | 0.5.0 | Cut Optimizer | Découpes par matériau, formats, trait de scie, marges, fil, chutes et coût des panneaux entiers |
 | 0.6.0 | Assembly Studio & Hardware Library | Catalogue de quincaillerie prédéfini et personnalisé, fiches techniques, recherche, affectations, assemblages et représentation 3D progressive |
 | 0.7.0 | PDF & Cost Estimator | Plans, nomenclatures, instructions et devis indicatifs |
-| 0.8.0 | Android | Packaging, persistance, ergonomie et qualification sur appareils |
-| 0.9.0 | Monétisation & internationalisation | Achat Pro, traductions, conformité et préparation Google Play |
-| 1.0.0 | Google Play | Publication commerciale |
-| 1.1.0 | Supplier Catalog | Catalogue d'offres distinct du catalogue technique, prix manuels/importés, enseignes, références, liens, dates de relevé et conditionnements |
-| 1.2.0 | Price Comparator | Connecteurs autorisés, comparaison de paniers, disponibilité et frais si accessibles, recalcul des découpes pour chaque format, optimisation mono/multi-enseigne |
-| 1.3.0 | Smart Shopping & Affiliation | Liens marchands, affiliation si acceptée, transparence des commissions, historique tarifaire et alertes optionnelles selon accès aux données |
+| 0.8.0 | Supplier Catalog | Catalogue d'offres distinct du catalogue technique, prix manuels/importés, enseignes, références, liens, dates de relevé et conditionnements |
+| 0.9.0 | Price Comparator | Connecteurs autorisés, comparaison de paniers, disponibilité et frais si accessibles, recalcul des découpes pour chaque format, optimisation mono/multi-enseigne |
+| 0.10.0 | Smart Shopping & Affiliation | Liens marchands, affiliation si acceptée, transparence des commissions, historique tarifaire et alertes optionnelles selon accès aux données |
+| 0.11.0 | Android | Packaging, persistance, ergonomie et qualification sur appareils, y compris les modules marchands |
+| 0.12.0 | Monétisation & internationalisation | Achat Pro, traductions, conformité (dont données et liens affiliés) et préparation Google Play |
+| 1.0.0-beta | Qualification finale | Tests fermés Android, non-régression, validation des parcours de conception, fabrication et comparaison |
+| 1.0.0 | Google Play | Publication commerciale après qualification des lots précédents |
 
 ### Exigences Hardware Library (V0.6.0)
 
@@ -95,7 +96,7 @@ Priorité : publier la V1.0 Android sans rendre la conception, la fabrication ni
 - Liste de courses, exports et sauvegardes compatibles avec les articles de quincaillerie déjà enregistrés ; pas de migration destructive. Aucune certification de résistance ni garantie de compatibilité fabricant sans données documentées.
 - Bibliothèque hors ligne, mobile-first, contrôles stylisés et aucun défilement horizontal imposé.
 
-### Exigences comparateur (après V1.0)
+### Exigences comparateur (V0.8.0 à V0.10.0, avant V1.0)
 
 - France en premier : étudier Leroy Merlin, Castorama, Brico Dépôt, ManoMano, Bricomarché, Mr.Bricolage, Weldom, Brico Cash, puis fournisseurs spécialisés (ex. Häfele) et Amazon. Aucun partenariat ni accès n'est acquis.
 - Préférer API, flux d'affiliation, accords ou agrégateurs autorisés ; vérifier conditions de réutilisation, quotas, coût et couverture avant chaque intégration. Les API vendeurs ne constituent pas nécessairement des API de lecture de prix publiques. Pas de scraping non autorisé ni contournement de protections.
