@@ -1,4 +1,4 @@
-# Plankeo 0.8.4 — Price History
+# Plankeo 0.9.0 — Price Comparator
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -195,3 +195,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### 0.8.4 — Price History
 - Historique local par offre et contexte commercial (enseigne, vendeur, magasin, SKU/EAN, URL, référence technique, dimensions et conditionnement). Migration du prix existant à sa date réelle ; relevés nouveaux lors de l'enregistrement/import d'offres, pas de prix inventés. Une date par série, corrections explicites et prix nuls non substitués à un prix connu.
 - Dernier prix connu conservé en cas de relevé ancien ou sans prix du même contexte ; aucune actualisation artificielle de date. Graphique, périodes, min/max/moyenne, variation absolue/relative, indicateur >30 jours, export CSV et import/export JSON avec refus des conflits. Les offres supprimées conservent leurs séries jusqu'à suppression explicite. Stockage local borné, sans synchronisation ni alertes automatiques. Supabase reste en V0.10.1 avant V1. Voir docs/price-history.md.
+
+### 0.9.0 — Price Comparator
+- Comparaison locale depuis le projet actif : rapprochement strict des références techniques, recalcul guillotine des formats marchands, achat de lots entiers et regroupement des besoins de quincaillerie. Paniers mono-enseigne et multi-enseignes, classement des paniers chiffrés hors livraison, sous-totaux incomplets distincts, frais de livraison renseignés non consolidés et estimation locale des chants. Filtre des tarifs >30 jours, dates futures et stock indisponible ; stock inconnu signalé ou exclu sur demande.
+- Détail des achats, références produit, surplus, rendement, chutes, export CSV achats et découpes ; invalidation lors des modifications du projet/catalogue/réglages. Un format/offre par besoin, pas d'optimisation mixte de formats ni de livraison globale. Limite de 60 formats distincts par calcul. Aucun prix live et aucune modification du projet ou du plan PDF. Supabase reporté à 0.10.1 avant V1. Voir docs/price-comparator.md.
