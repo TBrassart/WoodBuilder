@@ -69,9 +69,40 @@ Le registre npm était inaccessible lors de la création de ce lot. Pour livrer 
 - [ ] Créer un bureau, le dupliquer et le supprimer ; recharger la page conserve les projets valides.
 - [ ] Réduire la largeur de la fenêtre : l'interface reste utilisable.
 
-## Prochaine version
+## Roadmap commerciale et technique
 
-V0.3 : amélioration du visualiseur, manipulation des assemblages et ergonomie de personnalisation. Optimisation des découpes après qualification de la géométrie.
+Priorité : publier la V1.0 Android sans rendre la conception, la fabrication ni la liste de courses dépendantes d'un service distant. Les versions postérieures à la V1.0 sont indicatives.
+
+| Version | Lot | Périmètre |
+| --- | --- | --- |
+| 0.4.1 | Workshop UI | Livrée : ergonomie mobile des matériaux et de la quincaillerie |
+| 0.5.0 | Cut Optimizer | Découpes par matériau, formats, trait de scie, marges, fil, chutes et coût des panneaux entiers |
+| 0.6.0 | Assembly Studio & Hardware Library | Catalogue de quincaillerie prédéfini et personnalisé, fiches techniques, recherche, affectations, assemblages et représentation 3D progressive |
+| 0.7.0 | PDF & Cost Estimator | Plans, nomenclatures, instructions et devis indicatifs |
+| 0.8.0 | Android | Packaging, persistance, ergonomie et qualification sur appareils |
+| 0.9.0 | Monétisation & internationalisation | Achat Pro, traductions, conformité et préparation Google Play |
+| 1.0.0 | Google Play | Publication commerciale |
+| 1.1.0 | Supplier Catalog | Catalogue d'offres distinct du catalogue technique, prix manuels/importés, enseignes, références, liens, dates de relevé et conditionnements |
+| 1.2.0 | Price Comparator | Connecteurs autorisés, comparaison de paniers, disponibilité et frais si accessibles, recalcul des découpes pour chaque format, optimisation mono/multi-enseigne |
+| 1.3.0 | Smart Shopping & Affiliation | Liens marchands, affiliation si acceptée, transparence des commissions, historique tarifaire et alertes optionnelles selon accès aux données |
+
+### Exigences Hardware Library (V0.6.0)
+
+- Catalogue local réutilisable entre projets : vis, tourillons, confirmats, inserts filetés, boulons, écrous, rondelles, équerres, taquets, tasseaux, charnières, glissières, poignées, pieds, aimants, excentriques, lamelles et autres accessoires ; ajout/modification/duplication de références personnelles.
+- Fiches par famille : dimensions, matière, finition, unité et conditionnement, prix facultatif, références fabricant et liens, paramètres de montage et de perçage lorsque documentés. Distinguer références génériques et produits réels.
+- Recherche, catégories et filtres de compatibilité dimensionnelle ; affectation manuelle et suggestions modifiables selon le type de joint ou de meuble.
+- Bibliothèque de géométries 3D paramétriques et placement progressif pour les familles prises en charge ; conserver séparation entre pièces de bois, accessoires et coûts.
+- Liste de courses, exports et sauvegardes compatibles avec les articles de quincaillerie déjà enregistrés ; pas de migration destructive. Aucune certification de résistance ni garantie de compatibilité fabricant sans données documentées.
+- Bibliothèque hors ligne, mobile-first, contrôles stylisés et aucun défilement horizontal imposé.
+
+### Exigences comparateur (après V1.0)
+
+- France en premier : étudier Leroy Merlin, Castorama, Brico Dépôt, ManoMano, Bricomarché, Mr.Bricolage, Weldom, Brico Cash, puis fournisseurs spécialisés (ex. Häfele) et Amazon. Aucun partenariat ni accès n'est acquis.
+- Préférer API, flux d'affiliation, accords ou agrégateurs autorisés ; vérifier conditions de réutilisation, quotas, coût et couverture avant chaque intégration. Les API vendeurs ne constituent pas nécessairement des API de lecture de prix publiques. Pas de scraping non autorisé ni contournement de protections.
+- Séparer caractéristiques techniques et offres marchandes : identifiant/EAN lorsque disponible, dimensions, épaisseur, qualité, unité, conditionnement, prix TTC, frais, vendeur, magasin/localité, stock si disponible, devise, URL, source et horodatage. Afficher les données manquantes ou périmées, ne jamais inventer un prix ou assimiler des produits non équivalents.
+- Comparer le coût réel d'achat des panneaux entiers et des packs de quincaillerie, avec optimisation des découpes par format commercial, marges, trait de scie et fil. Comparer paniers complets auprès d'une enseigne et paniers mixtes ; distinguer livraison/retrait, nombre de magasins et frais connus ou inconnus.
+- Prévoir saisie manuelle et fonctionnement local sans connexion ; éventuel service distant uniquement pour synchronisation/agrégation des tarifs, clés conservées côté serveur, cache et budget maîtrisé. Aucun secret dans GitHub Pages ou le client Android.
+- Liens affiliés clairement signalés, classement indépendant des commissions ; vérifier l'éligibilité des applications mobiles et comparateurs. Les revenus, accès, stocks et actualisation ne sont pas garantis.
 
 ### 0.3.0 — Interactive 3D Studio
 - Rotation horizontale corrigée, zoom tactile à deux doigts, vues haut/dos.
