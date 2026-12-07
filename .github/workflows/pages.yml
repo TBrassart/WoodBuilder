@@ -18,7 +18,8 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm test
-      - run: python3 -m unittest discover -s tests -p catalog_collect_test.py
+      - run: python3 -m unittest discover -s tests -p 'catalog_*_test.py'
+      - run: python3 -m py_compile scripts/catalog_admin.py scripts/catalog_admin_core.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,4 +1,4 @@
-# Plankeo 0.8.1 — Catalog Engine
+# Plankeo 0.8.2 — Catalog Admin Studio
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -170,3 +170,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 ### 0.8.1 — Catalog Engine
 - Collecteur Python autonome JSON-LD hors ligne ou HTTPS sur fiches autorisées, quatre domaines pilotes, manifeste désactivé par défaut, robots.txt et arrêt en cas d’erreur. Aucun catalogue réel collecté ni source activée.
 - Import de candidats temporaires dans Enseignes & offres, revue manuelle avant création d’une offre, provenance de collecte conservée ; prix inconnus non inventés. Voir [documentation](docs/catalog-engine.md). Qualification des sources et collecte réelle à faire avant automatisation.
+
+### 0.8.2 — Catalog Admin Studio
+- Studio Tkinter local Windows, lancement CatalogAdmin.cmd (Python 3.10+ avec Tk), registre de sources, import désactivé, export manifeste, analyse HTML et collecte autorisée en tâche locale, historique des sessions et erreurs, export de relevés. Données dans LOCALAPPDATA, aucun serveur ni accès administrateur cloud.
+- File de candidats persistante côté navigateur (500), fusion par identifiant et date, signalement de doublons potentiels URL/SKU/EAN par enseigne, revue explicite avant création ou actualisation. Aucun prix appliqué automatiquement. Voir [documentation](docs/catalog-admin.md).

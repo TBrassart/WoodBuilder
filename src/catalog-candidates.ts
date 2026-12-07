@@ -8,3 +8,13 @@ export function validCandidate(v:unknown):v is Candidate{
  const d=new Date(v.observed+'T00:00:00Z'),u=new URL(v.url);return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v.observed&&(hosts[v.supplierId]??[]).includes(u.hostname)&&(!u.port||u.port==='443')&&!u.hash;
 }
 export function readCandidates(v:unknown):Candidate[]{if(!rec(v)||v.schema!=='plankeo-candidates-v1'||!Array.isArray(v.candidates)||v.candidates.length>500||!v.candidates.every(validCandidate)||new Set(v.candidates.map(c=>c.id)).size!==v.candidates.length)throw Error('Fichier de collecte invalide (500 candidats maximum).');return v.candidates;}
+
+export function mergeCandidates(current:readonly Candidate[],incoming:readonly Candidate[]):Candidate[]{
+ const result=new Map(current.map(c=>[c.id,c]));
+ for(const c of incoming){if(!validCandidate(c))throw Error('Candidat invalide.');const old=result.get(c.id);if(!old||c.observed>=old.observed)result.set(c.id,c);}
+ if(result.size>500)throw Error('File limitée à 500 candidats. Traitez les candidats existants avant import.');
+ return [...result.values()];
+}
+export function possibleDuplicates(c:Candidate,offers:readonly Offer[]):Offer[]{
+ return offers.filter(o=>o.supplierId===c.supplierId&&(o.url===c.url||!!c.sku&&o.sku===c.sku||!!c.ean&&o.ean===c.ean));
+}
