@@ -1,6 +1,6 @@
-# WoodBuilder 0.2.0 — Advanced Furniture Studio
+# WoodBuilder 0.4.0 — Materials & Hardware
 
-Deuxième version d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
+Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
 ## Démarrer sous Windows (sans Codex)
 
@@ -74,3 +74,12 @@ V0.3 : amélioration du visualiseur, manipulation des assemblages et ergonomie d
 - Rendu WebGL natif avec profondeur matérielle et fallback Canvas.
 - Isolation, ouverture illustrative des portes/tiroirs, veinage procédural, déplacement de tablette au relâchement.
 - Les poses d'ouverture ne sont pas des dimensions de fabrication et les quincailleries ne sont pas calculées.
+
+### 0.4.0 — Materials & Hardware
+- Bibliothèque de dix références indicatives, références personnalisées par projet (format, épaisseur, couleur, prix, fil). Les prix sont non renseignés par défaut.
+- Affectation à un panneau, à la sélection 3D ou à tous les panneaux compatibles ; les couleurs se reflètent dans les deux moteurs de rendu, le fil orienté dans WebGL. Épaisseur incompatible ignorée ou affectation retirée après modification de la géométrie.
+- Quatre chants paramétrables, longueur nette et coût optionnel. Pas de modification des dimensions de coupe pour compenser les chants.
+- Quincaillerie manuelle, suggestions indicatives selon le modèle, quantités et prix modifiables. Pas de placement 3D ni validation des assemblages.
+- Liste de courses, coût surfacique net, borne inférieure de panneaux par surface et contrôle du format/fil. Ce n’est ni un plan de découpe ni un devis d’achat ; le nombre exact de panneaux et les chutes relèvent de la V0.5.
+- Export CSV détaillé par panneau et liste de courses, données intégrées aux sauvegardes JSON.
+- 50 tests automatisés (39 précédents + 11 nouveaux). Parcours Chromium isolé 1280×900 et 390×844, Canvas, stockage simulé, export intercepté ; navigation locale et WebGL bloqués dans l’environnement de test.
