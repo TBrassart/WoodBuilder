@@ -1,3 +1,4 @@
+import {validEntry,decodeAdminRows,importEntries,type LibraryEntry,type AdminLibraryRow} from './library-admin.js';
 import {validOffer,type Offer} from './suppliers.js';
 import {readCandidates,type Candidate} from './catalog-candidates.js';
 export type Config={url:string;key:string};
@@ -38,6 +39,10 @@ export class Cloud {
  async saveProfile(name:string){const a=this.account;if(!a)throw Error('Connexion requise.');if(typeof name!=='string'||name.length>80)throw Error('Nom trop long.');await this.request('/rest/v1/plankeo_profiles?on_conflict=user_id','POST',{user_id:a.id,display_name:name.trim(),updated_at:new Date().toISOString()},true,'resolution=merge-duplicates,return=minimal');}
  clear(){this.token='';this.expires=0;this.identity=null;}
  async logout(){try{if(this.authenticated)await this.request('/auth/v1/logout','POST',{},true);}finally{this.clear();}}
+ private assertAdmin(){if(this.account?.role!=='admin')throw Error('Compte administrateur requis.');}
+ async library():Promise<AdminLibraryRow[]>{this.assertAdmin();const rows:unknown[]=[];for(let start=0;start<=1000;start+=200){const page=await this.request('/rest/v1/plankeo_library?select=kind,id,payload,revision,updated_at&order=kind,id&limit=200&offset='+start,'GET',undefined,true) as unknown[];if(!Array.isArray(page))throw Error('Bibliothèque invalide.');rows.push(...page);if(page.length<200)return decodeAdminRows(rows);}throw Error('Limite de 1 000 références dépassée.');}
+ async createLibrary(entries:readonly LibraryEntry[]){this.assertAdmin();const current=await this.library(),rows=importEntries({schema:'plankeo-official-library-v1',entries},current);await this.request('/rest/v1/plankeo_library','POST',rows,true,'return=minimal');}
+ async updateLibrary(entry:LibraryEntry,revision:number){this.assertAdmin();if(!validEntry(entry)||!Number.isSafeInteger(revision)||revision<1)throw Error('Référence invalide.');const rows=decodeAdminRows(await this.request('/rest/v1/plankeo_library?kind=eq.'+entry.kind+'&id=eq.'+encodeURIComponent(entry.id)+'&revision=eq.'+revision+'&select=kind,id,payload,revision,updated_at','PATCH',{payload:entry.payload},true,'return=representation'));if(rows.length!==1||rows[0].revision!==revision+1)throw Error('Référence modifiée entre-temps ou opération refusée. Rechargez la bibliothèque.');return rows[0];}
  async sources(){return await this.request('/rest/v1/plankeo_sources?select=*&order=created_at.desc&limit=500','GET',undefined,true) as Source[];}
  async saveSource(s:Source){if(!validSource(s))throw Error('Source invalide ou autorisation manquante.');const {id,...body}=s;await this.request('/rest/v1/plankeo_sources'+(id?'?id=eq.'+encodeURIComponent(id):''),id?'PATCH':'POST',body,true,'return=minimal');}
  async deleteSource(id:string){await this.request('/rest/v1/plankeo_sources?id=eq.'+encodeURIComponent(id),'DELETE',undefined,true,'return=minimal');}

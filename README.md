@@ -213,3 +213,6 @@ Projet Supabase Plankeo dédié configuré (clé publishable uniquement), schém
 ### 0.10.1-alpha.2 — Authentication & User Management
 - Mon compte : connexion email/mot de passe pour comptes provisionnés, profil privé, rôle utilisateur/admin/collecteur lu côté serveur, déconnexion et expiration. RLS profils propriétaire ; administration distincte. Inscription publique et récupération de mot de passe différées avant ouverture. Aucun compte créé automatiquement.
 - Autorisation de correction des payloads techniques par admin pendant alpha (ID inchangé, pas de suppression). Moteur matériaux actualisé, copies dans les projets prioritaires. Versionnement avant V1. Voir docs/accounts.md.
+
+### 0.10.1-alpha.3 — Library Admin Studio
+- Gestion web des matériaux et quincaillerie officiels : recherche, filtres, formulaires, ajout, duplication, correction, export JSON, import additif avec prévisualisation. Validation PostgreSQL, révision optimiste, RLS admin, aucun effacement. 35 références existantes conservées. Compte admin provisionné séparément ; aucune inscription publique activée. Voir docs/official-library.md.
