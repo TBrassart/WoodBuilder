@@ -68,3 +68,9 @@ Le registre npm était inaccessible lors de la création de ce lot. Pour livrer 
 ## Prochaine version
 
 V0.3 : amélioration du visualiseur, manipulation des assemblages et ergonomie de personnalisation. Optimisation des découpes après qualification de la géométrie.
+
+### 0.3.0 — Interactive 3D Studio
+- Rotation horizontale corrigée, zoom tactile à deux doigts, vues haut/dos.
+- Rendu WebGL natif avec profondeur matérielle et fallback Canvas.
+- Isolation, ouverture illustrative des portes/tiroirs, veinage procédural, déplacement de tablette au relâchement.
+- Les poses d'ouverture ne sont pas des dimensions de fabrication et les quincailleries ne sont pas calculées.
