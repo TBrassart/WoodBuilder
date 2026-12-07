@@ -1,4 +1,4 @@
-# WoodBuilder 0.4.1 — Materials & Hardware
+# WoodBuilder 0.5.0 — Cut Optimizer
 
 Version de développement d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
@@ -76,7 +76,7 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 | Version | Lot | Périmètre |
 | --- | --- | --- |
 | 0.4.1 | Workshop UI | Livrée : ergonomie mobile des matériaux et de la quincaillerie |
-| 0.5.0 | Cut Optimizer | Découpes par matériau, formats, trait de scie, marges, fil, chutes et coût des panneaux entiers |
+| 0.5.0 | Cut Optimizer | Livrée : découpes par matériau, formats, trait de scie, marges, fil, chutes et coût des panneaux entiers |
 | 0.6.0 | Assembly Studio & Hardware Library | Catalogue de quincaillerie prédéfini et personnalisé, fiches techniques, recherche, affectations, assemblages et représentation 3D progressive |
 | 0.7.0 | PDF & Cost Estimator | Plans, nomenclatures, instructions et devis indicatifs |
 | 0.8.0 | Supplier Catalog | Catalogue d'offres distinct du catalogue technique, prix manuels/importés, enseignes, références, liens, dates de relevé et conditionnements |
@@ -119,3 +119,11 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Liste de courses, coût surfacique net, borne inférieure de panneaux par surface et contrôle du format/fil. Ce n’est ni un plan de découpe ni un devis d’achat ; le nombre exact de panneaux et les chutes relèvent de la V0.5.
 - Export CSV détaillé par panneau et liste de courses, données intégrées aux sauvegardes JSON.
 - 50 tests automatisés (39 précédents + 11 nouveaux). Parcours Chromium isolé 1280×900 et 390×844, Canvas, stockage simulé, export intercepté ; navigation locale et WebGL bloqués dans l’environnement de test.
+
+### 0.5.0 — Cut Optimizer
+- Optimiseur local par matériau, huit essais heuristiques guillotine, trait de scie décimal, marge par bord, rotation libre et respect du fil imposé.
+- Plans par panneau, séquence de coupes intérieures, pièces non affectées/non placées, surfaces et chutes réutilisables selon seuil ; pas de garantie d'optimalité globale, ni gestion du stock de chutes existant.
+- Coût des panneaux entiers, total connu avec chants et quincaillerie, prix manquants explicitement signalés ; exports découpe et achats optimisés CSV.
+- Réglages sauvegardés par projet, invalidation des plans après modification, interface mobile-first sans défilement horizontal du module.
+- 61 tests automatisés réussis localement ; parcours Chromium isolé aux largeurs 320/390/768/1280 px, thèmes clair et sombre, exports interceptés, stockage simulé.
+- Prochain lot : 0.6.0 Assembly Studio & Hardware Library.

@@ -1,9 +1,10 @@
+import {validCutSettings,type CutSettings} from './cut-settings.js';
 import type {Part,Template,Params} from './engine.js';
 export type Grain='length'|'width'|'none';
 export type Material={id:string;name:string;kind:string;color:string;length:number;width:number;thickness:number;price:number|null;grain:boolean};
 export type PartSpec={materialId?:string;grain?:Grain;edges?:[boolean,boolean,boolean,boolean]};
 export type Hardware={id:string;name:string;unit:string;quantity:number;price:number|null};
-export type Workshop={custom:Material[];parts:Record<string,PartSpec>;hardware:Hardware[];edgePrice:number|null};
+export type Workshop={custom:Material[];parts:Record<string,PartSpec>;hardware:Hardware[];edgePrice:number|null;cutSettings?:CutSettings};
 const stock=(id:string,name:string,kind:string,color:string,thickness:number,grain:boolean):Material=>({id,name,kind,color,length:2500,width:1250,thickness,price:null,grain});
 export const presets:readonly Material[]=[stock('ply-18','Contreplaqué bouleau 18 mm','Contreplaqué','#d5b68b',18,true),stock('ply-15','Contreplaqué peuplier 15 mm','Contreplaqué','#e3c9a0',15,true),stock('ply-6','Contreplaqué 6 mm','Contreplaqué','#d5b68b',6,true),stock('mdf-18','MDF brut 18 mm','MDF','#ad906a',18,false),stock('osb-18','OSB 18 mm','OSB','#bd9b64',18,false),stock('mel-18','Mélaminé blanc 18 mm','Mélaminé','#e4e0d7',18,false),stock('oak-18','Chêne massif 18 mm','Bois massif','#c29b6d',18,true),stock('oak-25','Chêne massif 25 mm','Bois massif','#c29b6d',25,true),stock('pine-25','Pin massif 25 mm','Bois massif','#e2c08d',25,true),stock('mdf-6','MDF 6 mm','MDF','#ad906a',6,false)];
 export const kinds=['Contreplaqué','MDF','OSB','Mélaminé','Bois massif','Autre'] as const;
@@ -15,7 +16,7 @@ const integer=(x:unknown,min:number,max:number):x is number=>typeof x==='number'
 const priceOK=(x:unknown):x is number|null=>x===null||(typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1000000);
 export function validMaterial(x:unknown):x is Material{return record(x)&&idOK(x.id)&&str(x.name)&&str(x.kind)&&typeof x.color==='string'&&/^#[a-f0-9]{6}$/i.test(x.color)&&integer(x.length,100,10000)&&integer(x.width,100,10000)&&integer(x.thickness,3,50)&&priceOK(x.price)&&typeof x.grain==='boolean';}
 export function validWorkshop(x:unknown):x is Workshop{
- if(!record(x)||!Array.isArray(x.custom)||x.custom.length>100||!x.custom.every(validMaterial)||!record(x.parts)||Object.keys(x.parts).length>300||!Array.isArray(x.hardware)||x.hardware.length>100||!priceOK(x.edgePrice))return false;
+ if(!record(x)||!Array.isArray(x.custom)||x.custom.length>100||!x.custom.every(validMaterial)||!record(x.parts)||Object.keys(x.parts).length>300||!Array.isArray(x.hardware)||x.hardware.length>100||!priceOK(x.edgePrice)||(x.cutSettings!==undefined&&!validCutSettings(x.cutSettings)))return false;
  const ids=new Set(presets.map(m=>m.id));for(const m of x.custom){if(ids.has(m.id))return false;ids.add(m.id);}
  for(const [id,p] of Object.entries(x.parts)){if(!idOK(id)||!record(p)||p.materialId!==undefined&&(!idOK(p.materialId)||!ids.has(p.materialId))||p.grain!==undefined&&(typeof p.grain!=='string'||!['length','width','none'].includes(p.grain))||p.edges!==undefined&&(!Array.isArray(p.edges)||p.edges.length!==4||!p.edges.every(e=>typeof e==='boolean')))return false;}
  const hwIds=new Set<string>();for(const h of x.hardware){if(!record(h)||!idOK(h.id)||hwIds.has(h.id)||!str(h.name)||!str(h.unit,30)||!integer(h.quantity,1,100000)||!priceOK(h.price))return false;hwIds.add(h.id);}

@@ -1,0 +1,42 @@
+import type {Part,Project} from './engine.js';
+import {emptyWorkshop,materialFor} from './materials.js';
+import {defaultCutSettings,validCutSettings,type CutSettings} from './cut-settings.js';
+import {optimize,planCSV,purchaseCSV,type Plan,type Rect} from './cut-optimizer.js';
+const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
+const num=(n:number)=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
+const money=(n:number)=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const m2=(n:number)=>num(n/1e6)+' m²';
+const svgNS='http://www.w3.org/2000/svg';
+function svg(tag:string,attrs:Record<string,string|number>){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
+function node(tag:string,text:string,cls?:string){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
+function download(csv:string,name:string){const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+export class CutUI{
+ private project?:Project;private parts:Part[]=[];private signature='';private plan?:Plan;private invalid=false;
+ constructor(private onSave:()=>void){
+  el('cutForm').onsubmit=e=>{e.preventDefault();this.calculate();};
+  el('cutForm').oninput=()=>{this.clear('Réglages modifiés : recalculer le plan.');};
+  el('cutSheet').onchange=()=>this.renderSheet();
+  el('cutExport').onclick=()=>{if(this.plan&&!this.invalid)download(planCSV(this.plan),'woodbuilder-decoupes.csv');};
+  el('cutPurchase').onclick=()=>{if(this.plan&&this.project&&!this.invalid)download(purchaseCSV(this.plan,this.project.workshop??emptyWorkshop(),this.parts),'woodbuilder-achats-optimises.csv');};
+ }
+ update(project:Project,parts:Part[],invalid:boolean){const changed=this.project!==project;this.project=project;this.parts=parts;const signature=JSON.stringify([project.id,parts.map(p=>[p.id,p.label,p.cut]),project.workshop]);if(changed){const s=project.workshop?.cutSettings??defaultCutSettings;el<HTMLInputElement>('cutKerf').value=String(s.kerf);el<HTMLInputElement>('cutMargin').value=String(s.margin);el<HTMLInputElement>('cutOffcut').value=String(s.minOffcut);el<HTMLInputElement>('cutRotate').checked=s.rotate;}
+ if(changed||signature!==this.signature){this.signature=signature;this.clear('Générer le plan à partir des matériaux affectés.');}this.setInvalid(invalid);const w=project.workshop??emptyWorkshop(),assigned=parts.filter(p=>materialFor(w,p)).length;el('cutReady').textContent=`${assigned} / ${parts.length} pièces avec un matériau affecté. ${assigned<parts.length?'Affectez les pièces restantes dans Matériaux & quincaillerie.':''}`;
+ }
+ setInvalid(invalid:boolean){this.invalid=invalid;el<HTMLFieldSetElement>('cutFields').disabled=invalid;el<HTMLButtonElement>('cutExport').disabled=invalid||!this.plan;el<HTMLButtonElement>('cutPurchase').disabled=invalid||!this.plan;}
+ private clear(message:string){this.plan=undefined;el('cutResults').hidden=true;el('cutStatus').textContent=message;this.setInvalid(this.invalid);}
+ private calculate(){if(this.invalid||!this.project)return;const s:CutSettings={kerf:el<HTMLInputElement>('cutKerf').valueAsNumber,margin:el<HTMLInputElement>('cutMargin').valueAsNumber,minOffcut:el<HTMLInputElement>('cutOffcut').valueAsNumber,rotate:el<HTMLInputElement>('cutRotate').checked};if(!validCutSettings(s)){this.clear('Réglages invalides. Vérifiez les valeurs.');return;}
+  const w=this.project.workshop??(this.project.workshop=emptyWorkshop());w.cutSettings=s;this.onSave();this.signature=JSON.stringify([this.project.id,this.parts.map(p=>[p.id,p.label,p.cut]),w]);
+  try{this.plan=optimize(w,this.parts,s);this.renderPlan();}catch(e){this.clear(e instanceof Error?e.message:'Calcul impossible.');}
+ }
+ private renderPlan(){const p=this.plan!;el('cutResults').hidden=false;el('cutStatus').textContent=p.complete?'Plan calculé pour toutes les pièces.':'Plan partiel : des pièces restent à affecter ou à placer.';el('cutCount').textContent=String(p.sheets);el('cutYield').textContent=p.stockArea?num(100*p.usedArea/p.stockArea)+' %':'—';el('cutReuse').textContent=m2(p.reusableArea);el('cutCost').textContent=p.groups.some(g=>g.sheets.length&&g.cost!==null)?money(p.knownPanelCost):'Non renseigné';el('cutTotal').textContent=money(p.knownTotal);el('cutCostNote').textContent=p.costComplete?'Panneaux entiers, chants nets et quincaillerie ; hors livraison et frais annexes.':'Montant connu partiel : pièces manquantes, prix non renseignés ou formats incompatibles.';
+  const issues=el('cutIssues');issues.replaceChildren();for(const part of p.unassigned)issues.append(node('li',`${part.label} (${part.id}) — matériau non affecté`));for(const g of p.groups)for(const part of g.unplaced)issues.append(node('li',`${part.label} (${part.id}) — ${g.material.name} : ${part.length} × ${part.width} mm, format / marge / trait / fil incompatible`));el('cutIssueBox').hidden=issues.childElementCount===0;
+  const groups=el('cutGroups'),selector=el<HTMLSelectElement>('cutSheet');groups.replaceChildren();selector.replaceChildren();for(const [gi,g] of p.groups.entries()){const box=node('article','','cut-group');box.append(node('strong',g.material.name),node('p',`${g.material.length} × ${g.material.width} × ${g.material.thickness} mm · ${g.sheets.length} panneau(x) · ${g.cost===null?'Prix inconnu':money(g.cost)}`),node('p',`Surface nette placée : ${m2(g.usedArea)} · chutes : ${m2(g.offcutArea)} · pertes scie + marge : ${m2(g.kerfArea+g.marginArea)}`));groups.append(box);for(let si=0;si<g.sheets.length;si++){const opt=document.createElement('option');opt.value=`${gi}:${si}`;opt.textContent=`${g.material.name} — panneau ${si+1} / ${g.sheets.length}`;selector.append(opt);}}
+  el('cutSheetBox').hidden=!selector.options.length;this.renderSheet();this.setInvalid(this.invalid);
+ }
+ private renderSheet(){const p=this.plan;if(!p)return;const [gi,si]=el<HTMLSelectElement>('cutSheet').value.split(':').map(Number),g=p.groups[gi],sh=g?.sheets[si];if(!g||!sh)return;const m=g.material,chart=el('cutChart');chart.replaceChildren();const drawing=svg('svg',{viewBox:`0 0 ${m.length} ${m.width}`,role:'img','aria-label':`Plan du panneau ${si+1} — ${m.name}, ${m.length} × ${m.width} mm`,preserveAspectRatio:'xMidYMid meet'});chart.append(drawing);
+  const rect=(r:Rect,attrs:Record<string,string|number>)=>svg('rect',{x:r.x,y:r.y,width:r.w,height:r.h,...attrs});const lineWidth=Math.max(m.length,m.width)/500;drawing.append(rect({x:0,y:0,w:m.length,h:m.width},{fill:'#acada2',stroke:'#666e65','stroke-width':lineWidth}));
+  for(const r of sh.free)drawing.append(rect(r,{fill:Math.min(r.w,r.h)>=p.settings.minOffcut?'#b8d5b9':'#e6e2d7',stroke:'#7d8d79','stroke-width':lineWidth*.6}));for(const c of sh.cuts){if(c.w&&c.h)drawing.append(rect(c,{fill:'#9b6150'}));else drawing.append(svg('line',{x1:c.x,y1:c.y,x2:c.x+c.w,y2:c.y+c.h,stroke:'#9b6150','stroke-width':lineWidth}));}
+  const list=el('cutPieces');list.replaceChildren();for(const [i,r] of sh.placements.entries()){const shape=rect(r,{fill:['#d5b68b','#e6cb9f','#bd986f','#dfc09b'][i%4],stroke:'#745d43','stroke-width':lineWidth*.7});const title=svg('title',{});title.textContent=`${i+1}. ${r.piece.label} — ${r.w} × ${r.h} mm`;shape.append(title);drawing.append(shape);const font=Math.min(m.length/28,m.width/14,Math.min(r.w,r.h)*.46);if(font>=m.length/160){const t=svg('text',{x:r.x+r.w/2,y:r.y+r.h/2,'text-anchor':'middle','dominant-baseline':'central','font-size':font,fill:'#362b21','font-weight':700});t.textContent=String(i+1);drawing.append(t);}list.append(node('li',`${r.piece.label} · ${r.piece.id} — ${r.w} × ${r.h} mm${r.rotated?' (90°)':''}`));}
+  const off=el('cutOffcuts');off.replaceChildren();for(const r of sh.free.filter(r=>Math.min(r.w,r.h)>=p.settings.minOffcut))off.append(node('li',`${num(r.w)} × ${num(r.h)} mm`));if(!off.childElementCount)off.append(node('li','Aucune chute selon le seuil choisi.'));const cuts=el('cutSequence');cuts.replaceChildren();for(const c of sh.cuts)cuts.append(node('li',`${c.axis==='x'?'Verticale':'Horizontale'} — X ${num(c.x)} · Y ${num(c.y)} · longueur ${num(c.axis==='x'?c.h:c.w)} mm`));if(!sh.cuts.length)cuts.append(node('li','Aucune coupe intérieure.'));el('cutFormat').textContent=`${m.length} × ${m.width} mm · X = longueur${m.grain?' / fil du panneau':''} · Y = largeur · origine en haut à gauche`;
+ }
+}
