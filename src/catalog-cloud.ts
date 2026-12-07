@@ -1,3 +1,5 @@
+import {sharedSeries,sameSeries} from './shared-catalog.js';
+import type {PriceSeries} from './price-history.js';
 import {validEntry,decodeAdminRows,importEntries,type LibraryEntry,type AdminLibraryRow} from './library-admin.js';
 import {validOffer,type Offer} from './suppliers.js';
 import {readCandidates,type Candidate} from './catalog-candidates.js';
@@ -49,7 +51,17 @@ export class Cloud {
  async runs(){return await this.request('/rest/v1/plankeo_runs?select=id,created_at,mode&order=created_at.desc&limit=100','GET',undefined,true) as {id:string;created_at:string;mode:string}[];}
  async run(id:string){const rows=await this.request('/rest/v1/plankeo_runs?id=eq.'+encodeURIComponent(id)+'&select=result','GET',undefined,true) as {result:unknown}[];if(rows.length!==1)throw Error('Session absente.');return sessionResult(rows[0].result);}
  async importRun(x:unknown){await this.request('/rest/v1/plankeo_runs','POST',{mode:'import',result:sessionResult(x)},true,'return=minimal');}
- async offers(admin=false):Promise<CloudOffer[]>{const result:CloudOffer[]=[];for(let start=0;start<2000;start+=500){const rows=await this.request('/rest/v1/plankeo_offers?select=id,payload,published,updated_at&order=id&limit=500&offset='+start+(admin?'':'&published=eq.true'),'GET',undefined,admin) as CloudOffer[];if(!Array.isArray(rows)||rows.some(o=>!validOffer(o.payload)||o.id!==o.payload.id||typeof o.published!=='boolean'||(!admin&&!o.published)))throw Error('Catalogue distant invalide.');result.push(...rows);if(rows.length<500)return result;}return result;}
- async publish(o:Offer){if(!validOffer(o))throw Error('Offre invalide.');await this.request('/rest/v1/plankeo_offers?on_conflict=id','POST',{id:o.id,payload:o,published:true,updated_at:new Date().toISOString()},true,'resolution=merge-duplicates,return=minimal');}
- async withdraw(id:string){await this.request('/rest/v1/plankeo_offers?id=eq.'+encodeURIComponent(id),'PATCH',{published:false,updated_at:new Date().toISOString()},true,'return=minimal');}
+ async offers(admin=false):Promise<CloudOffer[]>{const result:CloudOffer[]=[];for(let start=0;start<=2000;start+=500){const rows=await this.request('/rest/v1/plankeo_offers?select=id,payload,published,updated_at&order=id&limit=500&offset='+start+(admin?'':'&published=eq.true'),'GET',undefined,admin) as CloudOffer[];if(!Array.isArray(rows)||rows.some(o=>!validOffer(o.payload)||o.id!==o.payload.id||typeof o.published!=='boolean'||(!admin&&!o.published)))throw Error('Catalogue distant invalide.');result.push(...rows);if(result.length>2000||new Set(result.map(o=>o.id)).size!==result.length)throw Error('Catalogue distant trop volumineux ou incohérent.');if(rows.length<500)return result;}throw Error('Catalogue distant trop volumineux.');}
+ async priceHistory(o:Offer):Promise<PriceSeries>{
+ // Check the current public context before and after the read, so a changed format
+ // cannot cause unrelated observations to be attached to a cached offer.
+ const path='/rest/v1/plankeo_offers?select=id,payload,published,updated_at&id=eq.'+encodeURIComponent(o.id)+'&published=eq.true';
+ const get=async()=>{const rows=await this.request(path) as CloudOffer[];if(!Array.isArray(rows)||rows.length!==1||!validOffer(rows[0].payload)||!sameSeries(o,rows[0].payload)||rows[0].published!==true)throw Error('Offre modifiée ou retirée : actualisez le catalogue.');return rows[0];};
+ const before=await get(),rows=await this.request('/rest/v1/plankeo_price_history?select=offer_id,observed,price,source&offer_id=eq.'+encodeURIComponent(o.id)+'&order=observed.desc&limit=365');const after=await get();if(before.updated_at!==after.updated_at)throw Error('Offre actualisée pendant la lecture. Réessayez.');return sharedSeries(after.payload,rows);
+ }
+ async publish(o:Offer,expected?:string){if(!validOffer(o))throw Error('Offre invalide.');this.assertAdmin();if(expected!==undefined){await this.patchOffer(o.id,{payload:o,published:true},expected);return;}const rows=await this.request('/rest/v1/plankeo_offers?select=id','POST',{id:o.id,payload:o,published:true},true,'return=representation') as {id:string}[];if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==o.id)throw Error('Publication non confirmée.');}
+ private async patchOffer(id:string,body:unknown,expected:string){this.assertAdmin();if(!expected||!Number.isFinite(Date.parse(expected)))throw Error('Révision de l’offre invalide.');const rows=await this.request('/rest/v1/plankeo_offers?id=eq.'+encodeURIComponent(id)+'&updated_at=eq.'+encodeURIComponent(expected)+'&select=id','PATCH',body,true,'return=representation') as {id:string}[];if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==id)throw Error('Offre modifiée entre-temps ou opération refusée. Rechargez.');}
+ async withdraw(id:string,expected:string){await this.patchOffer(id,{published:false},expected);}
+ async reviseOffer(o:Offer,expected:string){if(!validOffer(o))throw Error('Relevé invalide.');await this.patchOffer(o.id,{payload:o},expected);}
+
 }

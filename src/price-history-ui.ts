@@ -7,7 +7,7 @@ const n=(v:number)=>v.toLocaleString('fr-FR',{maximumFractionDigits:2});
 const signed=(v:number)=>v>0?'+'+n(v):n(v);
 function download(text:string,name:string,type:string){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export class PriceHistoryUI {
- private h:PriceHistory=emptyHistory();private selected='';private loadFailed=false;
+ private h:PriceHistory=emptyHistory();private shared:PriceSeries|null=null;private selected='';private loadFailed=false;
  constructor(private onChange:()=>void,private onStatus:(message:string)=>void){
   try{const raw=localStorage.getItem(historyKey);if(raw){const x:unknown=JSON.parse(raw);if(!validHistory(x))throw Error('Historique invalide.');this.h=x;}}catch{this.loadFailed=true;this.onStatus('Historique illisible ou stockage indisponible : données non écrasées.');}
   el('historyOpen').onclick=()=>this.open();el('historyClose').onclick=()=>el<HTMLDialogElement>('historyDialog').close();
@@ -21,12 +21,14 @@ export class PriceHistoryUI {
  }
  private commit(h:PriceHistory){if(this.loadFailed)throw Error('Historique local illisible : sauvegardez ou réparez le stockage avant modification.');localStorage.setItem(historyKey,JSON.stringify(h));this.h=h;}
  record(offers:readonly Offer[],review=false){const next=recordPrices(this.h,offers,review?'review':'seed');if(JSON.stringify(next)!==JSON.stringify(this.h))this.commit(next);}
- summary(o:Offer){const s=activeSeries(this.h,o);const points=s?.points??[{date:o.observed,price:o.price,source:o.source}];return {stats:priceStats(points),fresh:freshness(points),series:s};}
+ summary(o:Offer,shared=false){const s=shared?undefined:activeSeries(this.h,o);const points=s?.points??[{date:o.observed,price:o.price,source:o.source}];return {stats:priceStats(points),fresh:freshness(points),series:s};}
  overview(offers:readonly Offer[]){let stale=0,unknown=0,drops=0;for(const o of offers){const x=this.summary(o);if(x.fresh.state==='stale'||x.fresh.state==='future')stale++;if(x.fresh.state==='unknown')unknown++;if(x.stats.delta!==null&&x.stats.delta<0)drops++;}el('historyOverview').textContent=this.h.series.length+' séries · '+this.h.series.reduce((a,s)=>a+s.points.length,0)+' relevés · '+stale+' prix à revérifier · '+unknown+' inconnus · '+drops+' baisses au dernier relevé connu';}
- open(o?:Offer){if(o)this.selected=seriesKey(o);this.populate();const dialog=el<HTMLDialogElement>('historyDialog');if(!dialog.open)dialog.showModal();}
- private current(){return this.h.series.find(s=>seriesKey(s.context)===this.selected);}
- private populate(){const select=el<HTMLSelectElement>('historySeries');select.replaceChildren();for(const s of this.h.series){const o=s.context;select.add(new Option((suppliers.find(x=>x.id===o.supplierId)?.name??o.supplierId)+' · '+o.name+' · lot '+o.pack+(o.location?' · '+o.location:'')+(o.seller?' · '+o.seller:'')+(o.length?' · '+o.length+' × '+o.width+' mm':''),seriesKey(o)));}if(!this.current())this.selected=select.options[0]?.value??'';select.value=this.selected;this.render();}
- private render(){const s=this.current(),body=el('historyBody');body.hidden=!s;el('historyEmpty').hidden=!!s;el<HTMLButtonElement>('historyCSV').disabled=!s;el<HTMLButtonElement>('historyRemove').disabled=!s;if(!s)return;
+ open(o?:Offer){this.shared=null;this.setSharedMode(false);if(o)this.selected=seriesKey(o);this.populate();const dialog=el<HTMLDialogElement>('historyDialog');if(!dialog.open)dialog.showModal();}
+ openShared(s:PriceSeries,label:string){this.shared=s;this.setSharedMode(true,label);this.populate();const dialog=el<HTMLDialogElement>('historyDialog');if(!dialog.open)dialog.showModal();}
+ private setSharedMode(shared:boolean,label=''){for(const id of ['historyExport','historyImport','historyRemove'])el(id).hidden=shared;el('historyMode').textContent=shared?label:'Historique personnel local';}
+ private current(){return this.shared??this.h.series.find(s=>seriesKey(s.context)===this.selected);}
+ private populate(){const select=el<HTMLSelectElement>('historySeries');select.replaceChildren();for(const s of this.shared?[this.shared]:this.h.series){const o=s.context;select.add(new Option((suppliers.find(x=>x.id===o.supplierId)?.name??o.supplierId)+' · '+o.name+' · lot '+o.pack+(o.location?' · '+o.location:'')+(o.seller?' · '+o.seller:'')+(o.length?' · '+o.length+' × '+o.width+' mm':''),seriesKey(o)));}if(this.shared||!this.current())this.selected=select.options[0]?.value??'';select.value=this.selected;this.render();}
+ private render(){const s=this.current(),body=el('historyBody');body.hidden=!s;el('historyEmpty').hidden=!!s;el<HTMLButtonElement>('historyCSV').disabled=!s;el<HTMLButtonElement>('historyRemove').disabled=!s||!!this.shared;if(!s)return;
  const points=inPeriod(s.points,Number(el<HTMLSelectElement>('historyPeriod').value),today()),stats=priceStats(points),all=priceStats(s.points),fresh=freshness(s.points);
  el('historyContext').textContent=s.context.technical.name+' · '+s.context.pack+' '+s.context.technical.unit+' / lot · TTC hors livraison';
  el('historyLatest').textContent=all.last?eur(all.last.price)+' · '+all.last.date:'Aucun prix connu';
