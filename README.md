@@ -154,3 +154,8 @@ Priorité : intégrer le catalogue marchand, le comparateur et les fonctions d'a
 - Validation groupée des nouvelles propositions compatibles avec essais de retraits et références ; ne modifie pas les jonctions déjà enregistrées, signale les autres à traiter.
 
 - Le catalogue des modèles de meubles rejoint les bibliothèques générales. Les articles de quincaillerie provenant du catalogue conservent `referenceId` (facultatif, rétrocompatible) pour les futurs rapprochements marchands. Les références génériques ne constituent pas encore des produits de magasins.
+
+### 0.7.0 — Plankeo PDF & Cost Estimator
+- Dossier HTML A4 autonome, impression/enregistrement PDF via le navigateur (pas de générateur PDF binaire ni de service distant). Logo embarqué si disponible, couverture, vues orthographiques cotées, perspectives et vue éclatée indicatives, nomenclature par pièce, plans et coupes guillotine, perçages validés, contacts à revoir, préparation du montage, achats et budget.
+- Reprend le plan affiché, y compris l'essai commercial, ou recalcule les formats de référence avec les réglages courants. Frais de livraison, consommables et réserve sur le sous-total connu, facultatifs et non persistants. Indication explicite des plans et coûts partiels ; aucun devis certifié. Pas de garantie mécanique, pas d'instructions de montage spécifiques certifiées.
+- Prochain lot : 0.8.0 Supplier Catalog.
