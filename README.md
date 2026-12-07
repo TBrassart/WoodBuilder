@@ -1,6 +1,6 @@
-# WoodBuilder 0.1.0 — Alpha
+# WoodBuilder 0.2.0 — Advanced Furniture Studio
 
-Première fondation locale d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
+Deuxième version d'un atelier de conception de meubles. Interface en français, responsive, sans compte ni serveur distant. **Ce n'est pas encore une application Android ni un plan de fabrication structurellement validé.**
 
 ## Démarrer sous Windows (sans Codex)
 
@@ -9,7 +9,7 @@ Première fondation locale d'un atelier de conception de meubles. Interface en f
 3. Double-cliquer sur `Lancer-WoodBuilder.cmd` (ou lancer `npm start` depuis PowerShell dans le dossier).
 4. Ouvrir `http://127.0.0.1:4173` dans un navigateur moderne. Garder la fenêtre de commande ouverte. `Ctrl+C` arrête le serveur.
 
-La distribution `dist/` est déjà compilée : aucun `npm install` n'est nécessaire pour l'essayer. Aucun port n'est exposé sur le réseau par défaut. Si le port est occupé, dans PowerShell : `$env:PORT=4174; npm start`, puis ouvrir l'adresse indiquée. Changer de port change l'origine du stockage local : les projets précédents ne sont pas supprimés, mais ne sont pas visibles sur la nouvelle origine.
+Pour un clone GitHub, exécuter `npm install` puis `npm run build` avant le premier démarrage. Une distribution ZIP contenant `dist/` peut être lancée directement. Aucun port n'est exposé sur le réseau par défaut. Si le port est occupé, dans PowerShell : `$env:PORT=4174; npm start`, puis ouvrir l'adresse indiquée. Changer de port change l'origine du stockage local : les projets précédents ne sont pas supprimés, mais ne sont pas visibles sur la nouvelle origine.
 
 ## Démonstrateur GitHub Pages
 
@@ -27,7 +27,9 @@ npm start
 
 ## Fonctionnalités
 
-- Bibliothèque, bureau, banc paramétriques ; largeur, hauteur, profondeur, épaisseur, tablettes pour la bibliothèque, fond rapporté 6 mm optionnel.
+- 12 modèles paramétriques : bibliothèque, bureau, banc, meuble TV, table basse, table de chevet, meuble à chaussures, établi, étagère modulaire, placard, commode et coffre.
+- Jusqu’à six colonnes et douze tablettes par colonne ; hauteur sous chaque tablette personnalisable par colonne (ex. `250,500;;-` : deux tablettes dans la première, automatique dans la deuxième, aucune dans la troisième). Fond rapporté de 3 à 25 mm pour les modèles compatibles. Tiroirs nominaux de 1 à 8.
+- Cotations hors tout activables dans la vue assemblée ; dimensions issues de la géométrie. Export et import JSON avec conservation des projets existants et réattribution des identifiants en conflit.
 - Visualisation de géométrie tridimensionnelle avec projection orthographique sur Canvas 2D ; rotation, zoom, vues face/côté, vue éclatée, sélection des pièces. Pas encore de rendu WebGL.
 - Liste de débit groupée, surface nette, export CSV (point-virgule, BOM UTF-8).
 - Création, modification, duplication, suppression et enregistrement local des projets. Quatre finitions visuelles, thème clair/sombre.
@@ -45,12 +47,12 @@ Le registre npm était inaccessible lors de la création de ce lot. Pour livrer 
 
 ## Limites importantes
 
-- Les dimensions sont nominales, sans jeux d'assemblage, épaisseur des chants, trait de scie, quincaillerie, ni calcul de résistance. Le fond rapporté ajoute 6 mm à la profondeur totale. Les meubles hauts nécessitent notamment une vérification du risque de basculement ; le banc n'est pas certifié porteur.
+- Les dimensions sont nominales, sans jeux d'assemblage, épaisseur des chants, trait de scie, quincaillerie, ni calcul de résistance. Le fond rapporté et les façades rapportées ajoutent leur épaisseur à la profondeur totale. Les tiroirs, portes et couvercles ne comprennent ni quincaillerie, ni jeux certifiés, ni animation d’ouverture. Les meubles hauts nécessitent notamment une vérification du risque de basculement ; le banc n'est pas certifié porteur.
 - Les finitions sont des couleurs, pas une bibliothèque de matériaux physiques.
-- La projection Canvas utilise un tri des faces par profondeur moyenne : des recouvrements visuels peuvent apparaître sous certains angles. Pas de pincement multitouch, cotations sur la géométrie ni export 3D dans cette alpha.
-- Les données sont stockées dans localStorage du navigateur pour l'origine locale ; effacer les données du site les supprime. Aucun export de sauvegarde intégrale pour l'instant.
+- La projection Canvas utilise un tampon de profondeur par pixel et masque les faces totalement couvertes en vue assemblée. Les modules compilés sont versionnés pour éviter les mélanges de versions en cache. Pas de pincement multitouch ni export 3D dans cette alpha.
+- Les données sont stockées dans localStorage du navigateur pour l'origine locale ; effacer les données du site les supprime. Les sauvegardes JSON permettent de transférer les projets.
 - Optimisation des coupes, PDF, assemblages détaillés, coûts, Android et monétisation ne sont pas encore implémentés.
-- Compilation et 13 tests unitaires réussis lors de la livraison. Le test Chromium a été bloqué à la navigation locale par une politique administrateur de l'environnement ; le rendu et les interactions n'ont donc pas été qualifiés graphiquement.
+- Compilation et 33 tests automatisés réussis lors de la livraison. Test Chromium isolé sur les modules compilés : catalogue, compartiments personnalisés, cotations, vue éclatée, commode et changement du nombre de tiroirs sans erreur JavaScript. Le test de navigation locale est bloqué par une politique administrateur ; la publication réelle et les performances mobiles restent à vérifier.
 
 ## Recette graphique V0.1
 
@@ -65,4 +67,4 @@ Le registre npm était inaccessible lors de la création de ce lot. Pour livrer 
 
 ## Prochaine version
 
-V0.2 : enrichissement du moteur et du catalogue, paramètres de construction plus fins, cotations, contrôle géométrique, puis optimisation de découpe. Ne pas élargir le périmètre avant la qualification du socle.
+V0.3 : amélioration du visualiseur, manipulation des assemblages et ergonomie de personnalisation. Optimisation des découpes après qualification de la géométrie.
