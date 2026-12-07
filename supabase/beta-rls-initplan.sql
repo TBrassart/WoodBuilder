@@ -1,0 +1,2 @@
+alter policy workspace_real_account on public.plankeo_workspaces using(coalesce((select auth.jwt())->>'is_anonymous','false')='false') with check(coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy profile_real_account on public.plankeo_profiles using(coalesce((select auth.jwt())->>'is_anonymous','false')='false') with check(coalesce((select auth.jwt())->>'is_anonymous','false')='false');
