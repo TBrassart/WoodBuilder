@@ -3,6 +3,7 @@ import type {Template,Finish,Project,Params,Part} from './engine.js';
 import {Viewer} from './viewer.js';
 import {moveShelf} from './studio.js';
 import {CutUI} from './cut-ui.js';
+import {cachedLibrary,fetchOfficialLibrary} from './official-library.js';
 import {SupplierUI} from './supplier-ui.js';
 import {PriceComparatorUI} from './price-comparator-ui.js';
 import {ShoppingUI} from './shopping-ui.js';
@@ -86,3 +87,5 @@ el('backup').onclick=()=>download(JSON.stringify(projects,null,2),'woodbuilder-p
 el('restore').onclick=()=>el<HTMLInputElement>('restoreFile').click();
 el<HTMLInputElement>('restoreFile').onchange=async()=>{const input=el<HTMLInputElement>('restoreFile'),file=input.files?.[0];if(!file)return;try{if(file.size>5*1024*1024)throw Error('Fichier trop volumineux (5 Mo maximum).');const raw=await file.text();const data=JSON.parse(raw);const incoming=decodeProjects(raw);if(!Array.isArray(data)||incoming.length===0||incoming.length!==data.length)throw Error('Sauvegarde invalide ou projets incomplets.');const ids=new Set(projects.map(p=>p.id));for(const p of incoming){if(ids.has(p.id))p.id=crypto.randomUUID();ids.add(p.id);projects.push(p);}workshop.migrateMaterials(incoming);persist();showProjects();el('backupStatus').textContent=`${incoming.length} projet(s) importé(s) sans écraser les projets existants.`;}catch(e){el('backupStatus').textContent=e instanceof Error?e.message:'Import impossible.';}finally{input.value='';}};
 const dark=get('woodbuilder.theme')==='dark';document.documentElement.classList.toggle('dark',dark);el('theme').onclick=()=>{const dark=document.documentElement.classList.toggle('dark');set('woodbuilder.theme',dark?'dark':'light');};loadProject(current);
+const applyOfficial=(library:NonNullable<ReturnType<typeof cachedLibrary>>,label:string)=>{workshop.setOfficial(library.materials);assemblyUI.setOfficial(library.hardware);priceComparator?.invalidate();el('officialLibraryStatus').textContent=label+' · '+library.materials.length+' matériaux · '+library.hardware.length+' références de quincaillerie';};
+const cached=cachedLibrary();if(cached)applyOfficial(cached,'Catalogue officiel en cache');void fetchOfficialLibrary().then(l=>applyOfficial(l,'Catalogue officiel Supabase')).catch(()=>{el('officialLibraryStatus').textContent=cached?'Hors ligne : catalogue en cache':'Hors ligne : références intégrées de secours';});

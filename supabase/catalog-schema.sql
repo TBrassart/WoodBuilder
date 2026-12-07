@@ -25,14 +25,14 @@ create table public.plankeo_runs (
  created_by uuid not null default auth.uid() references auth.users(id),
  mode text not null check (mode in ('import','live')),
  result jsonb not null check (jsonb_typeof(result)='object' and octet_length(result::text)<=4000000
- and result->>'schema'='plankeo-candidates-v1' and jsonb_typeof(result->'candidates')='array'
+ and (result ?& array['schema','candidates','errors']) and result->>'schema'='plankeo-candidates-v1' and jsonb_typeof(result->'candidates')='array'
  and jsonb_typeof(result->'errors')='array'
  and jsonb_array_length(result->'candidates')<=500 and jsonb_array_length(result->'errors')<=500)
 );
 create table public.plankeo_offers (
  id text primary key check (length(id) between 1 and 100),
  payload jsonb not null check (jsonb_typeof(payload)='object' and octet_length(payload::text)<=16000
- and payload->>'id'=id and jsonb_typeof(payload->'technical')='object'),
+ and (payload ?& array['id','technical']) and payload->>'id'=id and jsonb_typeof(payload->'technical')='object'),
  published boolean not null default false,
  updated_at timestamptz not null default now()
 );

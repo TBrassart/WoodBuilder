@@ -33,7 +33,9 @@ export class AssemblyUI{
  }
  private get data(){return this.project!.workshop??(this.project!.workshop=emptyWorkshop());}
  technicalHardware(){return this.refs.map(r=>({...r}));}
- private get refs(){return [...hardwarePresets,...this.custom];}
+ private official:Reference[]=[...hardwarePresets];
+ setOfficial(rows:Reference[]){this.official=rows.filter(r=>!this.custom.some(x=>x.id===r.id));if(this.project){this.renderLibrary();this.renderJoint();}}
+ private get refs(){return [...this.official,...this.custom];}
  private getRef(){return this.refs.find(r=>r.id===this.chosen);}
  private status(s:string){el('assemblyStatus').textContent=s;el('hardwareLibraryStatus').textContent=s;}
  private saveLibrary(){try{localStorage.setItem(key,JSON.stringify(this.custom));this.status('Bibliothèque personnelle enregistrée sur cet appareil.');}catch{this.status('Stockage indisponible : exportez la bibliothèque pour la conserver.');}}
