@@ -1,0 +1,14 @@
+{
+  "appId": "fr.plankeo.app",
+  "appName": "Plankeo",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

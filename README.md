@@ -237,3 +237,6 @@ Extraction JSON-LD et fallback meta HTML produit, indices de dimensions/conditio
 
 ### V0.10.1 — Stable (pilote privé)
 - Beta.1 : recette utilisateur 24/24 ; consolidation backend sans changement des droits ni des données marchandes. Export/restauration complète des neuf clés privées, validation, contrôle des modifications intervenues et tentative de rollback. Fonctionne hors connexion. Documentation de récupération et préparation Android : docs/recovery.md et docs/android-roadmap.md. Stable du socle, pas publication publique ; collecteur non configuré, Auth public et tests multi-comptes restent à qualifier.
+
+### V0.11.0-alpha.1 — Android Foundation
+- Capacitor 8.6.3, build embarqué, SDK 36, minimum API 24, workflow APK debug et vérification de l'archive. Voir docs/android-foundation.md. Qualification sur téléphone et signature release à venir.
