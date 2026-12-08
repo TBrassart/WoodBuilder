@@ -234,3 +234,6 @@ Extraction JSON-LD et fallback meta HTML produit, indices de dimensions/conditio
 
 ### 0.10.1-beta.1 — Security & Integration
 - Consolidation RLS et index, validation des espaces privés, séparation logique des données locales par compte avec migration invitée explicite, résolution individuelle des conflits, durcissement des sessions et CSP. Collecte et inscriptions publiques non activées ; qualification GUI et réglages Auth à vérifier. Voir docs/beta-security.md.
+
+### V0.10.1 — Stable (pilote privé)
+- Beta.1 : recette utilisateur 24/24 ; consolidation backend sans changement des droits ni des données marchandes. Export/restauration complète des neuf clés privées, validation, contrôle des modifications intervenues et tentative de rollback. Fonctionne hors connexion. Documentation de récupération et préparation Android : docs/recovery.md et docs/android-roadmap.md. Stable du socle, pas publication publique ; collecteur non configuré, Auth public et tests multi-comptes restent à qualifier.

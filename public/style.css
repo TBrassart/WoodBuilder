@@ -52,3 +52,5 @@
 #workspacePanel{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}#workspacePanel label{display:grid;gap:6px}#workspacePanel select{width:100%;min-width:0}#workspaceConflicts{max-height:160px;overflow:auto;overflow-wrap:anywhere}#workspacePanel button{white-space:normal}
 
 #workspaceConflicts label{padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}#accountGuest{margin-bottom:8px}
+
+#localBackupPanel{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}#localBackupPreview{border:1px solid var(--line);border-radius:8px;padding:12px;overflow-wrap:anywhere}#localBackupPanel button{white-space:normal}

@@ -1,16 +1,18 @@
 import {localScope,scopeMatches,hasLocalAccount,copyGuestToAccount,selectScope} from './local-scope.js';
 import {readWorkspace} from './workspace-sync.js';
+import {LocalBackupUI} from './local-backup-ui.js';
 import {WorkspaceUI} from './workspace-ui.js';
 import {Cloud,configuration} from './catalog-cloud.js';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const inp=(id:string)=>el<HTMLInputElement>(id);
 export class AccountUI{
- private cloud:Cloud|null=null;private busy=false;private workspace:WorkspaceUI;
+ private cloud:Cloud|null=null;private busy=false;private workspace:WorkspaceUI;private backups:LocalBackupUI;
  constructor(){
+ this.backups=new LocalBackupUI();
  this.workspace=new WorkspaceUI(()=>this.cloud,f=>void this.run(f));
  const dialog=el<HTMLDialogElement>('accountDialog');
  el('accountOpen').onclick=()=>{this.render();if(!dialog.open)dialog.showModal();};
- el('accountClose').onclick=()=>dialog.close();
+ el('accountClose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>this.backups.clear());
  el('accountLogin').onsubmit=e=>{e.preventDefault();const password=inp('accountPassword').value;inp('accountPassword').value='';void this.run(async()=>{if(!this.cloud){const config=await configuration();if(!config)throw Error('Backend indisponible.');this.cloud=new Cloud(config);}const a=await this.cloud.loginAccount(inp('accountEmail').value.trim(),password);if(a.role==='collector'){await this.cloud.logout();throw Error('Compte collecteur réservé au traitement distant.');}if(!scopeMatches(localScope,a.id)){if(!confirm('Ouvrir l’espace local de ce compte ? Plankeo sera rechargé ; reconnectez-vous ensuite. Les données de l’espace actuel seront conservées.')){await this.cloud.logout();return;}if(localScope==='guest'&&!hasLocalAccount(localStorage,a.id)&&confirm('Copier les projets, achats et bibliothèques de l’espace invité dans ce nouveau compte local ? Ne choisissez Oui que si ces données vous appartiennent. L’espace invité sera conservé.')){readWorkspace(localStorage);copyGuestToAccount(localStorage,a.id);}this.cloud.clear();selectScope(sessionStorage,a.id);location.reload();return;}this.render();await this.loadProfile();this.status('Connecté. Vous pouvez comparer et synchroniser votre espace privé manuellement.');});};
  el('accountProfile').onsubmit=e=>{e.preventDefault();void this.run(async()=>{if(!this.cloud?.account)throw Error('Reconnectez-vous.');await this.cloud.saveProfile(inp('accountName').value);await this.loadProfile();this.status('Profil privé enregistré.');});};
  el('accountLogout').onclick=()=>void this.run(async()=>{try{await this.cloud?.logout();}finally{this.cloud?.clear();selectScope(sessionStorage,'guest');location.reload();}});
